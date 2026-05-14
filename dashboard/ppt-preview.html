@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SecureOps — Presentation Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#0f172a; --mid:#1e293b; --deep:#0a101e;
+  --accent:#2563eb; --accent2:#60a5fa; --accent3:#1d4ed8;
+  --white:#ffffff; --off:#f1f5f9; --muted:#94a3b8; --border:#2d3f55;
+  --crit:#dc2626; --high:#ea580c; --med:#d97706; --low:#16a34a;
+  --jira:#1d4ed8; --conf:#6d28d9; --snow:#15803d;
+}
+body{background:#0d1117;font-family:'Inter',sans-serif;color:var(--white)}
+
+/* ── viewer shell ── */
+.viewer{display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:24px 16px 60px}
+.viewer-header{width:100%;max-width:1060px;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.viewer-title{font-size:15px;font-weight:600;color:var(--off)}
+.viewer-meta{font-size:12px;color:var(--muted)}
+.slide-counter{font-size:13px;color:var(--muted);font-weight:500}
+
+/* ── navigation ── */
+.nav-row{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.nav-btn{background:var(--mid);border:1px solid var(--border);color:var(--off);padding:8px 20px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;font-family:'Inter',sans-serif;transition:all .15s}
+.nav-btn:hover{background:#2d3f55;color:#fff}
+.nav-btn:disabled{opacity:.3;cursor:default}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:320px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--border);cursor:pointer;transition:all .2s}
+.dot.active{background:var(--accent);transform:scale(1.3)}
+.dot:hover{background:var(--muted)}
+
+/* ── slide stage ── */
+.stage{width:100%;max-width:1060px;position:relative}
+.slide{display:none;width:100%;aspect-ratio:16/9;background:var(--navy);border-radius:10px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.slide.active{display:block}
+
+/* ── thumbnail strip ── */
+.thumbs{display:flex;gap:10px;overflow-x:auto;padding:16px 0 4px;max-width:1060px;width:100%;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.thumb{flex-shrink:0;width:120px;aspect-ratio:16/9;background:var(--navy);border-radius:5px;border:2px solid var(--border);cursor:pointer;overflow:hidden;transition:border-color .15s;position:relative}
+.thumb.active{border-color:var(--accent)}
+.thumb:hover{border-color:var(--muted)}
+.thumb-inner{transform:scale(0.212);transform-origin:top left;width:472px;height:265.5px;pointer-events:none}
+.thumb-num{position:absolute;bottom:3px;right:5px;font-size:9px;color:var(--muted)}
+
+/* ════════════════════════════════════════════════
+   Slide layout primitives (percentage-based)
+════════════════════════════════════════════════ */
+.s{position:absolute;inset:0}
+
+/* left accent bar */
+.bar-left{position:absolute;left:0;top:0;width:3.75%;height:100%}
+.bar-left2{position:absolute;left:3.75%;top:0;width:.6%;height:100%}
+
+/* section label */
+.sec-lbl{position:absolute;top:2.4%;left:3.4%;font-size:.85vw;font-weight:700;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+
+/* slide heading */
+.s-title{position:absolute;top:6.9%;left:3.4%;right:2%;font-size:2.6vw;font-weight:800;color:var(--white);line-height:1.15}
+.s-sub{position:absolute;top:17%;left:3.4%;right:2%;font-size:1.1vw;color:var(--muted)}
+
+/* horizontal rule */
+.rule{position:absolute;left:0;right:0;height:.4%;background:var(--mid)}
+
+/* full-width bottom bar */
+.btm-bar{position:absolute;bottom:0;left:0;right:0;height:10%;background:var(--mid);display:flex;align-items:center;padding:0 3.5%}
+.btm-bar.accent{background:var(--accent)}
+
+/* card grids */
+.card-grid{position:absolute;display:grid;gap:1.2%}
+.card{background:var(--mid);border-radius:.5vw;overflow:hidden;position:relative}
+.card-stripe-top{position:absolute;top:0;left:0;right:0;height:1%}
+.card-stripe-left{position:absolute;top:0;left:0;width:1.2%;height:100%}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;padding:.2em .7em;border-radius:4px;font-size:.75vw;font-weight:700;letter-spacing:.03em;line-height:1.4}
+.badge.crit{background:#fef2f2;color:var(--crit)}
+.badge.high{background:#fff7ed;color:var(--high)}
+.badge.med{background:#fffbeb;color:var(--med)}
+.badge.low{background:#f0fdf4;color:var(--low)}
+.badge.jira{background:#dbeafe;color:var(--jira)}
+.badge.conf{background:#ede9fe;color:var(--conf)}
+.badge.snow{background:#dcfce7;color:var(--snow)}
+.badge.acc{background:var(--accent);color:#fff}
+
+/* pill number */
+.num-pill{display:inline-flex;align-items:center;justify-content:center;width:2vw;height:2vw;border-radius:50%;font-weight:800;font-size:1.1vw}
+
+/* text helpers */
+.t{position:absolute;line-height:1.4}
+.fw7{font-weight:700}
+.fw6{font-weight:600}
+.fw5{font-weight:500}
+.c-w{color:var(--white)}
+.c-m{color:var(--muted)}
+.c-o{color:var(--off)}
+.c-a{color:var(--accent2)}
+.c-crit{color:var(--crit)}
+.c-high{color:var(--high)}
+.c-med{color:var(--med)}
+.c-low{color:var(--low)}
+.c-jira{color:var(--jira)}
+.c-conf{color:var(--conf)}
+
+/* keyboard hint */
+.kb-hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--mid);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="viewer">
+  <div class="viewer-header">
+    <div>
+      <div class="viewer-title">SecureOps — Vulnerability &amp; Incident Management Platform</div>
+      <div class="viewer-meta">Platform Engineering · May 2026 · 12 Slides</div>
+    </div>
+    <div class="slide-counter">Slide <span id="cur">1</span> / 12</div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prevBtn" onclick="go(-1)" disabled>← Prev</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav-btn" id="nextBtn" onclick="go(1)">Next →</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- ══ SLIDE 1 — Title ══ -->
+    <div class="slide active" id="sl-1">
+      <div class="bar-left" style="background:var(--accent)"></div>
+      <div class="bar-left2" style="background:var(--accent3)"></div>
+      <div class="t fw7" style="left:9%;top:21%;font-size:5.5vw;color:#fff">SecureOps</div>
+      <div class="t" style="left:9%;top:42%;font-size:1.7vw;color:var(--accent2);font-weight:600">Vulnerability &amp; Incident Management Platform</div>
+      <div style="position:absolute;left:9%;top:51%;right:2%;height:.35%;background:var(--accent)"></div>
+      <div class="t c-m" style="left:9%;top:54%;font-size:.95vw">Automated security scanning &nbsp;·&nbsp; Incident lifecycle management &nbsp;·&nbsp; Jira / ServiceNow / Confluence integration</div>
+      <div class="t c-m" style="left:9%;top:89%;font-size:.85vw">Platform Engineering &nbsp;·&nbsp; May 2026</div>
+      <div class="badge" style="position:absolute;right:3%;bottom:6%;background:#1e293b;color:var(--muted);font-size:.75vw">CONFIDENTIAL</div>
+    </div>
+
+    <!-- ══ SLIDE 2 — Problem ══ -->
+    <div class="slide" id="sl-2">
+      <div class="sec-lbl">Context</div>
+      <div class="s-title">The Problem We're Solving</div>
+      <!-- 5 cards: 2 top, 2 mid, 1 bottom centered -->
+      <!-- row 1 -->
+      <div class="card" style="position:absolute;left:3.4%;top:20%;width:46%;height:20%;border-left:3px solid var(--accent)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)"></div>
+        <div class="t" style="left:4%;top:12%;font-size:1.6vw">🔍</div>
+        <div class="t fw6 c-w" style="left:13%;top:10%;font-size:1.05vw">Scan results buried in CI logs</div>
+        <div class="t c-m" style="left:13%;top:44%;right:3%;font-size:.85vw">OWASP, SpotBugs, Trivy and SonarQube results live in separate pipeline artefacts with no unified view.</div>
+      </div>
+      <div class="card" style="position:absolute;left:51%;top:20%;width:46%;height:20%;border-left:3px solid var(--accent)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)"></div>
+        <div class="t" style="left:4%;top:12%;font-size:1.6vw">⏱</div>
+        <div class="t fw6 c-w" style="left:13%;top:10%;font-size:1.05vw">Manual triage wastes engineer time</div>
+        <div class="t c-m" style="left:13%;top:44%;right:3%;font-size:.85vw">Engineers must SSH into CI, download JSON reports, and manually decide which findings need action.</div>
+      </div>
+      <!-- row 2 -->
+      <div class="card" style="position:absolute;left:3.4%;top:43%;width:46%;height:20%;border-left:3px solid var(--high)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--high)"></div>
+        <div class="t" style="left:4%;top:12%;font-size:1.6vw">🔗</div>
+        <div class="t fw6 c-w" style="left:13%;top:10%;font-size:1.05vw">No link between findings and tickets</div>
+        <div class="t c-m" style="left:13%;top:44%;right:3%;font-size:.85vw">Critical CVEs can go unassigned for days — no automatic Jira or ServiceNow record is created.</div>
+      </div>
+      <div class="card" style="position:absolute;left:51%;top:43%;width:46%;height:20%;border-left:3px solid var(--high)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--high)"></div>
+        <div class="t" style="left:4%;top:12%;font-size:1.6vw">📄</div>
+        <div class="t fw6 c-w" style="left:13%;top:10%;font-size:1.05vw">RCA documentation is ad-hoc</div>
+        <div class="t c-m" style="left:13%;top:44%;right:3%;font-size:.85vw">Post-incident write-ups live in personal docs or email threads — never in a searchable Confluence space.</div>
+      </div>
+      <!-- row 3 -->
+      <div class="card" style="position:absolute;left:27%;top:66%;width:46%;height:20%;border-left:3px solid var(--crit)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:var(--crit)"></div>
+        <div class="t" style="left:4%;top:12%;font-size:1.6vw">🚨</div>
+        <div class="t fw6 c-w" style="left:13%;top:10%;font-size:1.05vw">FCA / PRA compliance risk</div>
+        <div class="t c-m" style="left:13%;top:44%;right:3%;font-size:.85vw">Regulated firms must demonstrate timely remediation. Manual processes create audit gaps and exposure.</div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 3 — Solution ══ -->
+    <div class="slide" id="sl-3">
+      <div class="sec-lbl">Solution</div>
+      <div class="s-title">SecureOps — What It Does</div>
+      <!-- 5 pillar cards -->
+      <div style="position:absolute;left:3.4%;top:20%;right:3.4%;bottom:12%;display:grid;grid-template-columns:repeat(5,1fr);gap:1%">
+        <div class="card" style="border-top:3px solid var(--accent);padding:8% 7% 6%">
+          <div style="color:var(--accent);font-size:1.5vw;font-weight:800;margin-bottom:4%">01</div>
+          <div style="font-size:.95vw;font-weight:700;color:#fff;margin-bottom:8%;line-height:1.3">Unified<br>Vulnerability View</div>
+          <div style="font-size:.78vw;color:var(--muted);line-height:1.5">Aggregates findings from OWASP, SpotBugs, Trivy &amp; SonarQube into one filterable dashboard.</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--crit);padding:8% 7% 6%">
+          <div style="color:var(--crit);font-size:1.5vw;font-weight:800;margin-bottom:4%">02</div>
+          <div style="font-size:.95vw;font-weight:700;color:#fff;margin-bottom:8%;line-height:1.3">Automated<br>Incident Creation</div>
+          <div style="font-size:.78vw;color:var(--muted);line-height:1.5">Critical/High findings auto-create incidents with SLA countdown timers and triage queue.</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--jira);padding:8% 7% 6%">
+          <div style="color:var(--jira);font-size:1.5vw;font-weight:800;margin-bottom:4%">03</div>
+          <div style="font-size:.95vw;font-weight:700;color:#fff;margin-bottom:8%;line-height:1.3">Jira &amp; ServiceNow<br>Integration</div>
+          <div style="font-size:.78vw;color:var(--muted);line-height:1.5">Each incident auto-opens a Jira SEC ticket and ServiceNow INC record — no manual entry needed.</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--conf);padding:8% 7% 6%">
+          <div style="color:var(--conf);font-size:1.5vw;font-weight:800;margin-bottom:4%">04</div>
+          <div style="font-size:.95vw;font-weight:700;color:#fff;margin-bottom:8%;line-height:1.3">Confluence RCA<br>Generation</div>
+          <div style="font-size:.78vw;color:var(--muted);line-height:1.5">Structured RCA pages with timeline, root cause, action items, prevention — created automatically.</div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--low);padding:8% 7% 6%">
+          <div style="color:var(--low);font-size:1.5vw;font-weight:800;margin-bottom:4%">05</div>
+          <div style="font-size:.95vw;font-weight:700;color:#fff;margin-bottom:8%;line-height:1.3">Full Audit<br>Trail</div>
+          <div style="font-size:.78vw;color:var(--muted);line-height:1.5">Every finding links to its incident, Jira ticket, ServiceNow record, and Confluence RCA page.</div>
+        </div>
+      </div>
+      <div class="btm-bar" style="background:var(--mid)">
+        <span style="font-size:1vw;font-weight:600;color:var(--accent2)">One platform — from pipeline scan result to resolved, documented incident.</span>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 4 — Architecture ══ -->
+    <div class="slide" id="sl-4">
+      <div class="sec-lbl">Architecture</div>
+      <div class="s-title">How It All Connects</div>
+      <div style="position:absolute;left:3.4%;top:19%;right:3.4%;bottom:2%;display:grid;grid-template-columns:22% 2% 25% 2% 22% 2% 22%;gap:0">
+        <!-- col 1: pipeline tools -->
+        <div style="background:var(--deep);border:1px solid var(--border);border-radius:6px;padding:4% 5%">
+          <div style="font-size:.78vw;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8%">Pipeline Tools</div>
+          <div style="display:flex;flex-direction:column;gap:5%">
+            <div style="background:var(--mid);border-left:3px solid var(--high);padding:4% 6%;border-radius:3px;font-size:.78vw;color:#fff">OWASP Dep-Check</div>
+            <div style="background:var(--mid);border-left:3px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.78vw;color:#fff">SpotBugs / SAST</div>
+            <div style="background:var(--mid);border-left:3px solid var(--med);padding:4% 6%;border-radius:3px;font-size:.78vw;color:#fff">Trivy Container</div>
+            <div style="background:var(--mid);border-left:3px solid var(--low);padding:4% 6%;border-radius:3px;font-size:.78vw;color:#fff">SonarQube</div>
+            <div style="background:var(--mid);border-left:3px solid var(--muted);padding:4% 6%;border-radius:3px;font-size:.78vw;color:#fff">GitLab CI Webhook</div>
+          </div>
+        </div>
+        <!-- arrow -->
+        <div style="display:flex;align-items:center;justify-content:center;font-size:1.5vw;color:var(--muted)">→</div>
+        <!-- col 3: backend -->
+        <div style="background:var(--deep);border:2px solid var(--accent);border-radius:6px;padding:4% 5%">
+          <div style="font-size:.78vw;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8%">Backend API</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">Webhook receiver</div>
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">Report parser</div>
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">Findings store (PostgreSQL)</div>
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">Incident engine</div>
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">REST API for dashboard</div>
+            <div style="background:var(--mid);border-left:2px solid var(--accent);padding:4% 6%;border-radius:3px;font-size:.75vw;color:#fff">Integration dispatcher</div>
+          </div>
+        </div>
+        <!-- arrow -->
+        <div style="display:flex;align-items:center;justify-content:center;font-size:1.5vw;color:var(--muted)">→</div>
+        <!-- col 5: dashboard + systems -->
+        <div style="display:flex;flex-direction:column;gap:5%">
+          <div style="background:var(--deep);border:1px solid var(--border);border-radius:6px;padding:4% 5%;flex:1">
+            <div style="font-size:.78vw;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6%">Dashboard</div>
+            <div style="font-size:.75vw;color:var(--off);line-height:1.8">• Vulnerability table<br>• Triage queue<br>• Incident view<br>• Charts / KPIs</div>
+          </div>
+          <div style="background:var(--deep);border:1px solid var(--border);border-radius:6px;padding:4% 5%;flex:1">
+            <div style="font-size:.78vw;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6%">External Systems</div>
+            <div style="display:flex;flex-direction:column;gap:6%">
+              <div style="background:var(--mid);border-left:2px solid var(--jira);padding:3% 6%;font-size:.72vw;color:#fff">Jira SEC project</div>
+              <div style="background:var(--mid);border-left:2px solid var(--snow);padding:3% 6%;font-size:.72vw;color:#fff">ServiceNow INC</div>
+              <div style="background:var(--mid);border-left:2px solid var(--conf);padding:3% 6%;font-size:.72vw;color:#fff">Confluence PLATFORM</div>
+            </div>
+          </div>
+        </div>
+        <!-- spacer -->
+        <div></div>
+        <!-- col 7: data flow steps -->
+        <div style="background:var(--deep);border:1px solid var(--border);border-radius:6px;padding:4% 5%">
+          <div style="font-size:.78vw;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8%">Data Flow</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="font-size:.75vw;color:var(--off)">① Push code to GitLab</div>
+            <div style="font-size:.75vw;color:var(--muted)">② Pipeline runs all scans</div>
+            <div style="font-size:.75vw;color:var(--off)">③ CI webhook fires to API</div>
+            <div style="font-size:.75vw;color:var(--muted)">④ API downloads artefacts</div>
+            <div style="font-size:.75vw;color:var(--off)">⑤ Reports parsed &amp; stored</div>
+            <div style="font-size:.75vw;color:var(--muted)">⑥ Auto-incidents for Crit/High</div>
+            <div style="font-size:.75vw;color:var(--off)">⑦ Jira + SNOW + Confluence</div>
+            <div style="font-size:.75vw;color:var(--accent2)">⑧ Dashboard refreshes live</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 5 — Scanning ══ -->
+    <div class="slide" id="sl-5">
+      <div class="sec-lbl">Security Scanning</div>
+      <div class="s-title">Four-Layer Scan Coverage in Every Pipeline Run</div>
+      <div style="position:absolute;left:3.4%;top:19%;right:3.4%;bottom:4%;display:grid;grid-template-columns:repeat(4,1fr);gap:1.2%">
+        <div class="card" style="border-top:3px solid var(--high);padding:5% 6%">
+          <div style="color:var(--high);font-size:1vw;font-weight:800;margin-bottom:3%">OWASP Dependency-Check</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--high);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">What it catches</div>
+          <div style="font-size:.78vw;color:var(--off);margin-bottom:6%;line-height:1.5">Known CVEs in Maven dependencies · CVSS score, affected version, fix version</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--high);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">Gate Threshold</div>
+          <div style="font-size:.78vw;color:var(--off);line-height:1.5">Build fails on CVSS ≥ 7.0<br>Weekly audit at CVSS ≥ 4.0</div>
+          <div style="margin-top:8%"><div class="badge high" style="font-size:.65vw">AUTO-INCIDENT ON FAILURE</div></div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--accent);padding:5% 6%">
+          <div style="color:var(--accent2);font-size:1vw;font-weight:800;margin-bottom:3%">SpotBugs + find-sec-bugs</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">What it catches</div>
+          <div style="font-size:.78vw;color:var(--off);margin-bottom:6%;line-height:1.5">SQL injection · hardcoded secrets · unsafe deserialization · CSRF gaps</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">Gate Threshold</div>
+          <div style="font-size:.78vw;color:var(--off);line-height:1.5">Medium+ confidence issues<br>fail the build</div>
+          <div style="margin-top:8%"><div class="badge jira" style="font-size:.65vw">AUTO-INCIDENT ON FAILURE</div></div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--med);padding:5% 6%">
+          <div style="color:var(--med);font-size:1vw;font-weight:800;margin-bottom:3%">Trivy Container Scan</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--med);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">What it catches</div>
+          <div style="font-size:.78vw;color:var(--off);margin-bottom:6%;line-height:1.5">OS package CVEs in base image · JAR CVEs in container layers</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--med);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">Gate Threshold</div>
+          <div style="font-size:.78vw;color:var(--off);line-height:1.5">Critical/High image CVEs<br>block the deploy stage</div>
+          <div style="margin-top:8%"><div class="badge med" style="font-size:.65vw">AUTO-INCIDENT ON FAILURE</div></div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--low);padding:5% 6%">
+          <div style="color:var(--low);font-size:1vw;font-weight:800;margin-bottom:3%">SonarQube Quality Gate</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--low);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">What it catches</div>
+          <div style="font-size:.78vw;color:var(--off);margin-bottom:6%;line-height:1.5">Code smells · complexity · duplicates · security hotspots · coverage drops</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--low);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2%">Gate Threshold</div>
+          <div style="font-size:.78vw;color:var(--off);line-height:1.5">Ratings A/A/A required<br>80% line coverage minimum</div>
+          <div style="margin-top:8%"><div class="badge low" style="font-size:.65vw">AUTO-INCIDENT ON FAILURE</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 6 — Incident Lifecycle ══ -->
+    <div class="slide" id="sl-6">
+      <div class="sec-lbl">Incident Management</div>
+      <div class="s-title">End-to-End Incident Lifecycle</div>
+      <!-- steps row -->
+      <div style="position:absolute;left:3%;top:19%;right:3%;height:26%;display:flex;align-items:center;justify-content:space-between">
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--crit);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">1<br><span style="font-size:.65vw;font-weight:600">Detect</span></div></div>
+        <div style="color:var(--muted);font-size:1.8vw">→</div>
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--high);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">2<br><span style="font-size:.65vw;font-weight:600">Create</span></div></div>
+        <div style="color:var(--muted);font-size:1.8vw">→</div>
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--jira);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">3<br><span style="font-size:.65vw;font-weight:600">Jira</span></div></div>
+        <div style="color:var(--muted);font-size:1.8vw">→</div>
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--snow);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">4<br><span style="font-size:.65vw;font-weight:600">SNOW</span></div></div>
+        <div style="color:var(--muted);font-size:1.8vw">→</div>
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--conf);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">5<br><span style="font-size:.65vw;font-weight:600">Conf.</span></div></div>
+        <div style="color:var(--muted);font-size:1.8vw">→</div>
+        <div style="text-align:center;flex:1"><div style="width:3.2vw;height:3.2vw;background:var(--low);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:1vw;font-weight:800">6<br><span style="font-size:.65vw;font-weight:600">Resolve</span></div></div>
+      </div>
+      <!-- desc cards -->
+      <div style="position:absolute;left:3%;top:47%;right:3%;display:grid;grid-template-columns:repeat(6,1fr);gap:1%">
+        <div class="card" style="border-top:2px solid var(--crit);padding:8% 6%;font-size:.72vw;color:var(--muted)">Pipeline scan finds Critical/High vulnerability in build</div>
+        <div class="card" style="border-top:2px solid var(--high);padding:8% 6%;font-size:.72vw;color:var(--muted)">SecureOps auto-creates incident with SLA timer started</div>
+        <div class="card" style="border-top:2px solid var(--jira);padding:8% 6%;font-size:.72vw;color:var(--muted)">SEC-xxx ticket opened with full finding detail and labels</div>
+        <div class="card" style="border-top:2px solid var(--snow);padding:8% 6%;font-size:.72vw;color:var(--muted)">INC-xxxxxxx raised, assigned to Platform Security group</div>
+        <div class="card" style="border-top:2px solid var(--conf);padding:8% 6%;font-size:.72vw;color:var(--muted)">RCA page auto-generated in Confluence PLATFORM space</div>
+        <div class="card" style="border-top:2px solid var(--low);padding:8% 6%;font-size:.72vw;color:var(--muted)">Fix merged, incident closed, RCA published and linked</div>
+      </div>
+      <!-- SLA table -->
+      <div style="position:absolute;left:3%;bottom:1%;right:3%;background:var(--deep);border:1px solid var(--border);border-radius:6px;padding:2% 3%">
+        <div style="font-size:.72vw;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:2%">SLA Policy</div>
+        <div style="display:grid;grid-template-columns:1fr 2fr 2fr 2fr;gap:.5%">
+          <div style="font-size:.72vw;font-weight:700;color:var(--muted)">Severity</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--muted)">Incident Creation</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--muted)">Remediation</div>
+          <div style="font-size:.72vw;font-weight:700;color:var(--muted)">Auto-escalate</div>
+          <div style="font-size:.75vw;color:var(--crit);font-weight:600">Critical</div><div style="font-size:.75vw;color:var(--off)">Within 2 hours</div><div style="font-size:.75vw;color:var(--off)">48 hours</div><div style="font-size:.75vw;color:var(--off)">At 1 hour breach</div>
+          <div style="font-size:.75vw;color:var(--high);font-weight:600">High</div><div style="font-size:.75vw;color:var(--off)">Within 4 hours</div><div style="font-size:.75vw;color:var(--off)">7 days</div><div style="font-size:.75vw;color:var(--off)">At 3 hour breach</div>
+          <div style="font-size:.75vw;color:var(--med);font-weight:600">Medium</div><div style="font-size:.75vw;color:var(--off)">Within 24 hours</div><div style="font-size:.75vw;color:var(--off)">30 days</div><div style="font-size:.75vw;color:var(--off)">At 12 hour breach</div>
+          <div style="font-size:.75vw;color:var(--low);font-weight:600">Low</div><div style="font-size:.75vw;color:var(--off)">Within 72 hours</div><div style="font-size:.75vw;color:var(--off)">90 days</div><div style="font-size:.75vw;color:var(--off)">No auto-escalation</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 7 — Integrations ══ -->
+    <div class="slide" id="sl-7">
+      <div class="sec-lbl">Integrations</div>
+      <div class="s-title">Jira · ServiceNow · Confluence — Automatic on Every Incident</div>
+      <div style="position:absolute;left:3%;top:19%;right:3%;bottom:6%;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5%">
+        <!-- Jira -->
+        <div class="card" style="border-top:3px solid var(--jira);padding:4% 5%">
+          <div class="badge jira" style="margin-bottom:5%">Jira — SEC Project</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--jira);margin-bottom:2%">TICKET TYPE</div><div style="font-size:.75vw;color:var(--off)">Bug / Security</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--jira);margin-bottom:2%">PRIORITY</div><div style="font-size:.75vw;color:var(--off)">Maps from CVE CVSS severity</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--jira);margin-bottom:2%">DESCRIPTION</div><div style="font-size:.75vw;color:var(--off)">Finding detail + CVSS + affected component</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--jira);margin-bottom:2%">LINKS</div><div style="font-size:.75vw;color:var(--off)">ServiceNow INC + Confluence RCA</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--jira);margin-bottom:2%">STATUS SYNC</div><div style="font-size:.75vw;color:var(--off)">Closed when incident is resolved</div></div>
+          </div>
+        </div>
+        <!-- ServiceNow -->
+        <div class="card" style="border-top:3px solid var(--snow);padding:4% 5%">
+          <div class="badge snow" style="margin-bottom:5%">ServiceNow — Platform Security</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--snow);margin-bottom:2%">CATEGORY</div><div style="font-size:.75vw;color:var(--off)">Information Security</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--snow);margin-bottom:2%">URGENCY / IMPACT</div><div style="font-size:.75vw;color:var(--off)">1-Critical · 2-High · 3-Medium — from CVSS</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--snow);margin-bottom:2%">ASSIGNMENT</div><div style="font-size:.75vw;color:var(--off)">Platform Security group auto-assigned</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--snow);margin-bottom:2%">DESCRIPTION</div><div style="font-size:.75vw;color:var(--off)">Full finding + Jira ticket link</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--snow);margin-bottom:2%">RESOLUTION</div><div style="font-size:.75vw;color:var(--off)">Auto-updated on incident close</div></div>
+          </div>
+        </div>
+        <!-- Confluence -->
+        <div class="card" style="border-top:3px solid var(--conf);padding:4% 5%">
+          <div class="badge conf" style="margin-bottom:5%">Confluence — PLATFORM Space</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--conf);margin-bottom:2%">PAGE TITLE</div><div style="font-size:.75vw;color:var(--off)">RCA-YYYY-MM-DD-[incident-id]</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--conf);margin-bottom:2%">SECTIONS</div><div style="font-size:.75vw;color:var(--off)">Summary · Timeline · Root Cause · Actions · Prevention</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--conf);margin-bottom:2%">ACTION ITEMS</div><div style="font-size:.75vw;color:var(--off)">Each linked to Jira ticket with due date</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--conf);margin-bottom:2%">CROSS-LINKS</div><div style="font-size:.75vw;color:var(--off)">Jira SEC-xxx + ServiceNow INC</div></div>
+            <div style="background:var(--deep);padding:3% 4%;border-radius:4px"><div style="font-size:.65vw;font-weight:700;color:var(--conf);margin-bottom:2%">STATUS</div><div style="font-size:.75vw;color:var(--off)">Draft → In Review → Published</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="btm-bar" style="height:6%">
+        <span style="font-size:.78vw;color:var(--muted)">All integrations also trigger a colour-coded Slack alert to #platform-alerts with direct links to Jira and Confluence.</span>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 8 — Dashboard ══ -->
+    <div class="slide" id="sl-8">
+      <div class="sec-lbl">Dashboard</div>
+      <div class="s-title">SecureOps UI — Six Core Views</div>
+      <div style="position:absolute;left:3%;top:19%;right:3%;bottom:11%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:1.2%">
+        <div class="card" style="border-left:4px solid var(--accent);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--accent)">01 </span><span style="font-weight:700;color:#fff;font-size:.95vw">Dashboard</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">KPI cards · trend chart · severity donut · scan coverage · live activity feed</div></div>
+        <div class="card" style="border-left:4px solid var(--crit);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--crit)">02 </span><span style="font-weight:700;color:#fff;font-size:.95vw">All Findings</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">Filterable table of every scan finding — OWASP, SAST, Container, SonarQube with Jira links</div></div>
+        <div class="card" style="border-left:4px solid var(--high);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--high)">03 </span><span style="font-weight:700;color:#fff;font-size:.95vw">Triage Queue</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">Unactioned findings with SLA countdown timers and one-click Create Incident button per row</div></div>
+        <div class="card" style="border-left:4px solid var(--med);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--med)">04 </span><span style="font-weight:700;color:#fff;font-size:.95vw">Incidents</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">Active + resolved incidents with Jira, ServiceNow, and Confluence columns — click for detail panel</div></div>
+        <div class="card" style="border-left:4px solid var(--conf);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--conf)">05 </span><span style="font-weight:700;color:#fff;font-size:.95vw">RCA &amp; Reports</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">Confluence RCA page list + inline full RCA preview + weekly CVE vs Incidents bar chart</div></div>
+        <div class="card" style="border-left:4px solid var(--jira);padding:4% 5%"><span style="font-size:1.2vw;font-weight:800;color:var(--jira)">06 </span><span style="font-weight:700;color:#fff;font-size:.95vw">Jira / Confluence</span><div style="font-size:.78vw;color:var(--muted);margin-top:3%">All auto-created tickets and pages with status, assignee, incident back-links and cross-links</div></div>
+      </div>
+      <div class="btm-bar" style="height:11%">
+        <span style="font-size:.85vw;color:var(--off)">Each incident row opens a slide-in detail panel: finding details, full timeline, Jira/SNOW/Confluence links, and RCA summary.</span>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 9 — Tech Stack ══ -->
+    <div class="slide" id="sl-9">
+      <div class="sec-lbl">Technology</div>
+      <div class="s-title">Tech Stack</div>
+      <div style="position:absolute;left:3%;top:19%;right:3%;bottom:2%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.2%">
+        <!-- Application -->
+        <div class="card" style="border-top:2px solid var(--accent);padding:4% 5%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--accent2);margin-bottom:5%">Application Layer</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Java 17 / Spring Boot 3.2</span><span style="font-size:.72vw;color:var(--muted)">Core application framework</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Maven</span><span style="font-size:.72vw;color:var(--muted)">Build, plugin orchestration, dependency management</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">JaCoCo</span><span style="font-size:.72vw;color:var(--muted)">80% line / 75% branch coverage gates</span></div>
+          </div>
+        </div>
+        <!-- Security -->
+        <div class="card" style="border-top:2px solid var(--crit);padding:4% 5%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--crit);margin-bottom:5%">Security Scanning</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">OWASP Dep-Check</span><span style="font-size:.72vw;color:var(--muted)">CVE scanning — CVSS gate ≥ 7</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">SpotBugs + find-sec-bugs</span><span style="font-size:.72vw;color:var(--muted)">SAST — injection, secrets, deserialisation</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Trivy</span><span style="font-size:.72vw;color:var(--muted)">Container image vulnerability scanning</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">SonarQube Enterprise</span><span style="font-size:.72vw;color:var(--muted)">Unified quality gate — A/A/A, 80% coverage</span></div>
+          </div>
+        </div>
+        <!-- Incident -->
+        <div class="card" style="border-top:2px solid var(--conf);padding:4% 5%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--conf);margin-bottom:5%">Incident &amp; Notifications</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Python notify.py</span><span style="font-size:.72vw;color:var(--muted)">Unified dispatcher — Jira, SNOW, Confluence, Slack</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Jira REST API v3</span><span style="font-size:.72vw;color:var(--muted)">Auto-creates SEC-xxx Bug tickets</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">ServiceNow Table API</span><span style="font-size:.72vw;color:var(--muted)">Raises and closes INC records</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Confluence REST API v2</span><span style="font-size:.72vw;color:var(--muted)">Creates structured RCA pages in PLATFORM</span></div>
+          </div>
+        </div>
+        <!-- Pipeline -->
+        <div class="card" style="border-top:2px solid var(--med);padding:4% 5%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--med);margin-bottom:5%">Pipeline &amp; Deployment</div>
+          <div style="display:flex;flex-direction:column;gap:4%">
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">GitLab CI</span><span style="font-size:.72vw;color:var(--muted)">9-stage pipeline: validate → security → deploy</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">ArgoCD + Helm</span><span style="font-size:.72vw;color:var(--muted)">GitOps deployment to EKS — dev/staging/prod</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">AWS ECR</span><span style="font-size:.72vw;color:var(--muted)">Immutable-tag registry with KMS encryption</span></div>
+            <div style="background:var(--deep);display:grid;grid-template-columns:2fr 3fr;padding:3% 4%"><span style="font-size:.75vw;font-weight:700;color:#fff">Terraform</span><span style="font-size:.72vw;color:var(--muted)">IaC for EKS, ECR, IAM — isolated state per env</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 10 — Benefits ══ -->
+    <div class="slide" id="sl-10">
+      <div class="sec-lbl">Business Case</div>
+      <div class="s-title">Why This Matters</div>
+      <!-- KPI row -->
+      <div style="position:absolute;left:3%;top:19%;right:3%;height:20%;display:grid;grid-template-columns:repeat(4,1fr);gap:1.2%">
+        <div class="card" style="border-top:3px solid var(--crit);padding:5% 6%"><div style="font-size:2.8vw;font-weight:900;color:var(--crit);line-height:1">&lt; 2h</div><div style="font-size:.75vw;color:var(--muted);margin-top:6%">Critical incident<br>creation SLA</div></div>
+        <div class="card" style="border-top:3px solid var(--high);padding:5% 6%"><div style="font-size:2.8vw;font-weight:900;color:var(--high);line-height:1">18h</div><div style="font-size:.75vw;color:var(--muted);margin-top:6%">Mean time<br>to resolve</div></div>
+        <div class="card" style="border-top:3px solid var(--accent);padding:5% 6%"><div style="font-size:2.8vw;font-weight:900;color:var(--accent2);line-height:1">0</div><div style="font-size:.75vw;color:var(--muted);margin-top:6%">Manual ticket<br>creation steps</div></div>
+        <div class="card" style="border-top:3px solid var(--low);padding:5% 6%"><div style="font-size:2.8vw;font-weight:900;color:var(--low);line-height:1">100%</div><div style="font-size:.75vw;color:var(--muted);margin-top:6%">Audit trail<br>coverage</div></div>
+      </div>
+      <!-- benefit cards -->
+      <div style="position:absolute;left:3%;top:42%;right:3%;bottom:2%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:1%">
+        <div class="card" style="border-left:3px solid var(--low);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">FCA / PRA Compliance</div><div style="font-size:.75vw;color:var(--muted)">Timestamped, cross-linked incident records satisfy regulatory requirements for vulnerability tracking and remediation evidence.</div></div>
+        <div class="card" style="border-left:3px solid var(--accent);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">Zero Manual Overhead</div><div style="font-size:.75vw;color:var(--muted)">From CVE detection to Jira ticket to Confluence RCA — the entire workflow executes automatically within seconds.</div></div>
+        <div class="card" style="border-left:3px solid var(--conf);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">Institutional Knowledge</div><div style="font-size:.75vw;color:var(--muted)">Every incident produces a permanent, searchable Confluence RCA — eliminating tribal knowledge and enabling faster future triage.</div></div>
+        <div class="card" style="border-left:3px solid var(--high);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">Earlier Detection</div><div style="font-size:.75vw;color:var(--muted)">CVSS ≥ 4 weekly audit catches medium-severity issues before they reach critical status in production.</div></div>
+        <div class="card" style="border-left:3px solid var(--jira);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">Single Pane of Glass</div><div style="font-size:.75vw;color:var(--muted)">All findings, incidents, tickets, and RCAs visible in one portal — no more trawling CI logs.</div></div>
+        <div class="card" style="border-left:3px solid var(--med);padding:3% 5%"><div style="font-size:.85vw;font-weight:700;color:#fff;margin-bottom:2%">Scalable to All Java Services</div><div style="font-size:.75vw;color:var(--muted)">The same pipeline template and dispatcher can be applied to every Java microservice across the estate.</div></div>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 11 — Roadmap ══ -->
+    <div class="slide" id="sl-11">
+      <div class="sec-lbl">Roadmap</div>
+      <div class="s-title">Next Steps</div>
+      <div style="position:absolute;left:3%;top:19%;right:3%;bottom:9%;display:grid;grid-template-columns:repeat(4,1fr);gap:1.2%">
+        <div class="card" style="border-top:3px solid var(--accent);padding:5% 6%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--accent2);margin-bottom:8%">Phase 1<br><span style="font-weight:400;color:var(--muted)">Now — Week 2</span></div>
+          <div style="display:flex;flex-direction:column;gap:6%">
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Deploy backend API to dev EKS</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Wire GitLab CI webhook → backend</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Connect SonarQube API poller</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Validate scan → incident → Jira</div>
+          </div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--high);padding:5% 6%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--high);margin-bottom:8%">Phase 2<br><span style="font-weight:400;color:var(--muted)">Weeks 3–4</span></div>
+          <div style="display:flex;flex-direction:column;gap:6%">
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ ServiceNow live integration</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Confluence RCA auto-publish</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Slack #platform-alerts webhook</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Dashboard served from internal URL</div>
+          </div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--low);padding:5% 6%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--low);margin-bottom:8%">Phase 3<br><span style="font-weight:400;color:var(--muted)">Weeks 5–6</span></div>
+          <div style="display:flex;flex-direction:column;gap:6%">
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Prod cutover — all Java pipelines</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Weekly SLA report to management</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ DORA metrics dashboard tab</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ FCA audit pack export</div>
+          </div>
+        </div>
+        <div class="card" style="border-top:3px solid var(--conf);padding:5% 6%">
+          <div style="font-size:.85vw;font-weight:700;color:var(--conf);margin-bottom:8%">Phase 4<br><span style="font-weight:400;color:var(--muted)">Future</span></div>
+          <div style="display:flex;flex-direction:column;gap:6%">
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Extend to Node.js / Python services</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ ML-assisted false-positive suppression</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Automated Renovate remediation PRs</div>
+            <div style="background:var(--deep);padding:4% 5%;border-radius:4px;font-size:.75vw;color:var(--off)">✓ Veracode / Snyk integration</div>
+          </div>
+        </div>
+      </div>
+      <div class="btm-bar accent" style="height:9%">
+        <span style="font-size:.88vw;font-weight:600;color:#fff">Phase 1 can begin immediately — no new infrastructure required beyond the backend service deployment.</span>
+      </div>
+    </div>
+
+    <!-- ══ SLIDE 12 — Closing ══ -->
+    <div class="slide" id="sl-12">
+      <div class="bar-left" style="background:var(--accent)"></div>
+      <div class="bar-left2" style="background:var(--accent3)"></div>
+      <div class="t fw7 c-w" style="left:9%;top:21%;font-size:5vw">Thank You</div>
+      <div style="position:absolute;left:9%;top:38%;right:5%;height:.35%;background:var(--accent)"></div>
+      <div style="position:absolute;left:9%;top:43%;right:5%;display:flex;flex-direction:column;gap:2.5%">
+        <div style="font-size:.95vw;color:var(--off)">✓&nbsp; Unified view of all pipeline security findings</div>
+        <div style="font-size:.95vw;color:var(--off)">✓&nbsp; Automatic incident creation with full SLA management</div>
+        <div style="font-size:.95vw;color:var(--off)">✓&nbsp; Jira + ServiceNow + Confluence integrated — zero manual steps</div>
+        <div style="font-size:.95vw;color:var(--off)">✓&nbsp; Permanent, auditable RCA trail for every incident</div>
+        <div style="font-size:.95vw;color:var(--off)">✓&nbsp; Built on the existing Java / GitLab CI / AWS stack</div>
+      </div>
+      <div class="t fw6" style="left:9%;bottom:15%;font-size:1.4vw;color:var(--accent2)">Questions &amp; Discussion</div>
+      <div class="t c-m" style="left:9%;bottom:7%;font-size:.85vw">Platform Engineering &nbsp;·&nbsp; May 2026 &nbsp;·&nbsp; CONFIDENTIAL</div>
+    </div>
+
+  </div><!-- /stage -->
+
+  <!-- thumbnail strip -->
+  <div class="thumbs" id="thumbStrip"></div>
+</div>
+
+<div class="kb-hint">← → arrow keys to navigate &nbsp;|&nbsp; click thumbnail to jump</div>
+
+<script>
+let cur=1, total=12;
+
+function buildDots(){
+  const c=document.getElementById('dots');
+  for(let i=1;i<=total;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i===1?' active':'');
+    d.onclick=()=>goto(i);
+    c.appendChild(d);
+  }
+}
+
+function buildThumbs(){
+  const strip=document.getElementById('thumbStrip');
+  for(let i=1;i<=total;i++){
+    const wrap=document.createElement('div');
+    wrap.className='thumb'+(i===1?' active':'');
+    wrap.id='th-'+i;
+    wrap.onclick=()=>goto(i);
+    // clone the slide content at small scale
+    const inner=document.createElement('div');
+    inner.className='thumb-inner';
+    const src=document.getElementById('sl-'+i);
+    inner.innerHTML=src.innerHTML;
+    wrap.appendChild(inner);
+    const num=document.createElement('div');
+    num.className='thumb-num';
+    num.textContent=i;
+    wrap.appendChild(num);
+    strip.appendChild(wrap);
+  }
+}
+
+function goto(n){
+  document.getElementById('sl-'+cur).classList.remove('active');
+  document.querySelectorAll('.dot')[cur-1].classList.remove('active');
+  document.getElementById('th-'+cur).classList.remove('active');
+  cur=n;
+  document.getElementById('sl-'+cur).classList.add('active');
+  document.querySelectorAll('.dot')[cur-1].classList.add('active');
+  document.getElementById('th-'+cur).classList.add('active');
+  document.getElementById('cur').textContent=cur;
+  document.getElementById('prevBtn').disabled=cur===1;
+  document.getElementById('nextBtn').disabled=cur===total;
+  // scroll thumb into view
+  document.getElementById('th-'+cur).scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+}
+
+function go(d){goto(Math.min(Math.max(cur+d,1),total));}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') go(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') go(-1);
+});
+
+buildDots();
+buildThumbs();
+</script>
+</body>
+</html>

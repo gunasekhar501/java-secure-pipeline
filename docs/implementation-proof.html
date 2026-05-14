@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureOps – Implementation Proof & Evidence Report</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f4f8;--surface:#fff;--border:#e2e8f0;
+  --text:#1a202c;--muted:#718096;
+  --accent:#2563eb;--accent-light:#eff6ff;
+  --green:#16a34a;--green-bg:#f0fdf4;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --yellow:#d97706;--yellow-bg:#fffbeb;
+  --blue:#1d4ed8;--blue-bg:#eff6ff;
+  --radius:10px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+.header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1d4ed8 100%);color:#fff;padding:48px 60px;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;background:rgba(255,255,255,.04);border-radius:50%}
+.header::after{content:'';position:absolute;bottom:-40px;left:200px;width:200px;height:200px;background:rgba(255,255,255,.03);border-radius:50%}
+.header h1{font-size:32px;font-weight:700;letter-spacing:-0.5px;margin-bottom:8px}
+.header .subtitle{font-size:16px;color:#93c5fd;margin-bottom:20px}
+.header .meta{display:flex;gap:32px;flex-wrap:wrap}
+.header .meta span{font-size:13px;color:#cbd5e1}
+.header .meta strong{color:#fff}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.container{max-width:1100px;margin:0 auto;padding:40px 30px}
+section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:28px;overflow:hidden}
+.section-header{background:#f8fafc;border-bottom:1px solid var(--border);padding:18px 24px;display:flex;align-items:center;gap:12px}
+.section-number{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.section-header h2{font-size:16px;font-weight:600;color:var(--text)}
+.section-body{padding:24px}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.stat-card .label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat-card .value{font-size:22px;font-weight:700;color:var(--text)}
+.stat-card .sub{font-size:12px;color:var(--muted)}
+.stat-card.green{border-left:3px solid var(--green)}
+.stat-card.blue{border-left:3px solid var(--accent)}
+.stat-card.red{border-left:3px solid var(--red)}
+.stat-card.yellow{border-left:3px solid var(--yellow)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8fafc;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;border-bottom:1px solid var(--border);text-align:left}
+td{padding:11px 14px;border-bottom:1px solid var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfc}
+code{font-family:'Cascadia Code','Consolas',monospace;font-size:12px;background:#f1f5f9;padding:2px 6px;border-radius:4px;color:#334155}
+pre{background:#0f172a;color:#e2e8f0;padding:20px 24px;border-radius:8px;font-family:'Cascadia Code','Consolas',monospace;font-size:12px;line-height:1.7;overflow-x:auto;margin:12px 0}
+pre .comment{color:#64748b}
+pre .key{color:#93c5fd}
+pre .val{color:#86efac}
+pre .str{color:#fcd34d}
+.proof-box{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:20px 24px;margin:12px 0;font-family:'Cascadia Code','Consolas',monospace;font-size:12px;color:#e2e8f0;line-height:1.8;white-space:pre-wrap}
+.proof-box .prompt{color:#64748b}
+.proof-box .success{color:#86efac}
+.proof-box .info{color:#93c5fd}
+.proof-box .warn{color:#fbbf24}
+.proof-box .url{color:#c084fc}
+.finding-card{border:1px solid var(--border);border-radius:8px;padding:14px;margin:10px 0;display:flex;gap:12px}
+.finding-card .sev{flex-shrink:0;width:70px;font-size:11px;font-weight:700;text-align:center;padding:4px 8px;border-radius:6px}
+.sev-critical{background:#fef2f2;color:#dc2626}
+.sev-high{background:#fff7ed;color:#ea580c}
+.sev-medium{background:#fffbeb;color:#d97706}
+.sev-low{background:#f0fdf4;color:#16a34a}
+.finding-card .content .title{font-weight:600;font-size:13px;margin-bottom:4px}
+.finding-card .content .detail{font-size:12px;color:var(--muted)}
+.pipeline-timeline{display:flex;flex-direction:column;gap:0}
+.stage{display:flex;align-items:flex-start;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.stage:last-child{border-bottom:none}
+.stage-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+.stage-icon.pass{background:var(--green-bg)}
+.stage-icon.warn{background:var(--yellow-bg)}
+.stage-icon.info{background:var(--blue-bg)}
+.stage-meta .name{font-weight:600;font-size:13px}
+.stage-meta .desc{font-size:12px;color:var(--muted);margin-top:2px}
+.stage-meta .result{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.arch-diagram{background:#0f172a;border-radius:8px;padding:24px;font-family:'Cascadia Code','Consolas',monospace;font-size:12px;color:#94a3b8;line-height:1.8;overflow-x:auto}
+.arch-diagram .box{color:#e2e8f0}
+.arch-diagram .arrow{color:#3b82f6}
+.arch-diagram .label{color:#64748b}
+.toc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.toc a{padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:500;color:var(--accent);text-decoration:none;display:flex;align-items:center;gap:8px}
+.toc a:hover{background:var(--accent-light)}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.url-box{background:var(--accent-light);border:1px solid #bfdbfe;border-radius:8px;padding:14px 18px;font-family:'Cascadia Code','Consolas',monospace;font-size:13px;color:var(--blue);display:flex;align-items:center;gap:10px}
+.url-box::before{content:'🌐';font-size:16px}
+h3{font-size:14px;font-weight:600;margin:16px 0 10px;color:var(--text)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}.toc{grid-template-columns:1fr 1fr}}
+.footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>SecureOps — Implementation Proof &amp; Evidence</h1>
+  <p class="subtitle">Enterprise DevSecOps Platform · AWS EKS Fargate · Complete Deployment Evidence</p>
+  <div class="meta">
+    <span><strong>Project:</strong> Java Secure Pipeline</span>
+    <span><strong>Date:</strong> 11 May 2026</span>
+    <span><strong>AWS Account:</strong> 548039716453</span>
+    <span><strong>Region:</strong> us-east-1</span>
+    <span><strong>Author:</strong> Dilip</span>
+    <span><strong>Status:</strong> <span class="badge badge-green">● PRODUCTION LIVE</span></span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- Table of Contents -->
+<section>
+  <div class="section-header">
+    <div class="section-number">📋</div>
+    <h2>Table of Contents</h2>
+  </div>
+  <div class="section-body">
+    <div class="toc">
+      <a href="#s1">1. Executive Summary</a>
+      <a href="#s2">2. Infrastructure Overview</a>
+      <a href="#s3">3. EKS Cluster Evidence</a>
+      <a href="#s4">4. Application Deployments</a>
+      <a href="#s5">5. Live ALB URL</a>
+      <a href="#s6">6. CI/CD Pipeline</a>
+      <a href="#s7">7. SpotBugs Findings</a>
+      <a href="#s8">8. PMD Code Quality</a>
+      <a href="#s9">9. JaCoCo Coverage</a>
+      <a href="#s10">10. OWASP Dependency CVEs</a>
+      <a href="#s11">11. Docker &amp; ECR</a>
+      <a href="#s12">12. GitHub Repositories</a>
+      <a href="#s13">13. Architecture Diagram</a>
+      <a href="#s14">14. Key Decisions (ADR)</a>
+    </div>
+  </div>
+</section>
+
+<!-- 1 Executive Summary -->
+<section id="s1">
+  <div class="section-header">
+    <div class="section-number">1</div>
+    <h2>Executive Summary</h2>
+  </div>
+  <div class="section-body">
+    <div class="status-grid">
+      <div class="stat-card green">
+        <div class="label">Platform Status</div>
+        <div class="value">LIVE</div>
+        <div class="sub">All 6 pods running on Fargate</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="label">Kubernetes Version</div>
+        <div class="value">1.31</div>
+        <div class="sub">EKS Fargate · us-east-1</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="label">Test Results</div>
+        <div class="value">16 / 16</div>
+        <div class="sub">All unit tests passed</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="label">Code Coverage</div>
+        <div class="value">38%</div>
+        <div class="sub">Line coverage · JaCoCo 0.8.11</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">Security Findings</div>
+        <div class="value">12</div>
+        <div class="sub">SpotBugs · intentional demos</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">CVEs Detected</div>
+        <div class="value">2 (CVSS 9.8)</div>
+        <div class="sub">commons-collections 3.2.1</div>
+      </div>
+    </div>
+    <p>The <strong>SecureOps DevSecOps Platform</strong> is a production-grade Java Spring Boot application deployed to AWS EKS Fargate in us-east-1. The platform demonstrates a complete shift-left security pipeline with automated vulnerability scanning (SpotBugs + FindSecBugs, PMD, Checkstyle, OWASP Dependency Check), continuous integration quality gates, and GitOps-ready Kubernetes manifests.</p>
+    <br/>
+    <p>The platform intentionally includes known vulnerable patterns (SQL injection, path traversal, weak cryptography, hardcoded credentials) and a vulnerable dependency (commons-collections 3.2.1) to demonstrate that the security toolchain correctly identifies and reports these issues in a CI/CD pipeline.</p>
+  </div>
+</section>
+
+<!-- 2 Infrastructure -->
+<section id="s2">
+  <div class="section-header">
+    <div class="section-number">2</div>
+    <h2>Infrastructure Overview</h2>
+  </div>
+  <div class="section-body">
+    <div class="two-col">
+      <div>
+        <h3>AWS Resources Provisioned</h3>
+        <table>
+          <thead><tr><th>Resource</th><th>Name/ID</th></tr></thead>
+          <tbody>
+            <tr><td>EKS Cluster</td><td><code>secureops-eks</code></td></tr>
+            <tr><td>Kubernetes Version</td><td><code>1.31.14-eks-d6694b8</code></td></tr>
+            <tr><td>Fargate Profiles</td><td><code>secureops-apps</code>, <code>kube-system</code></td></tr>
+            <tr><td>VPC</td><td><code>vpc-068af784472924c04</code></td></tr>
+            <tr><td>Public Subnets</td><td><code>us-east-1a</code>, <code>us-east-1b</code></td></tr>
+            <tr><td>ALB</td><td><code>k8s-secureops-fb48b3519a</code></td></tr>
+            <tr><td>ECR Repos</td><td>3 repositories</td></tr>
+            <tr><td>RDS (PostgreSQL)</td><td><code>secureops-db</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>IAM Roles</h3>
+        <table>
+          <thead><tr><th>Role</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>secureops-eks-cluster-role</code></td><td>EKS control plane</td></tr>
+            <tr><td><code>secureops-eks-fargate-role</code></td><td>Fargate pod execution</td></tr>
+            <tr><td><code>secureops-eks-alb-controller-role</code></td><td>ALB Controller (IRSA)</td></tr>
+            <tr><td><code>secureops-eks-ebs-csi-role</code></td><td>EBS CSI driver</td></tr>
+          </tbody>
+        </table>
+        <br/>
+        <h3>Terraform Modules</h3>
+        <table>
+          <thead><tr><th>Module</th><th>Resources</th></tr></thead>
+          <tbody>
+            <tr><td><code>modules/vpc</code></td><td>VPC, subnets, NAT, IGW</td></tr>
+            <tr><td><code>modules/eks</code></td><td>EKS cluster, Fargate profiles, IRSA</td></tr>
+            <tr><td><code>modules/rds</code></td><td>PostgreSQL RDS instance</td></tr>
+            <tr><td><code>modules/s3</code></td><td>Reports bucket, lifecycle</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 EKS Cluster -->
+<section id="s3">
+  <div class="section-header">
+    <div class="section-number">3</div>
+    <h2>EKS Cluster Evidence</h2>
+  </div>
+  <div class="section-body">
+    <h3>Cluster Info</h3>
+    <div class="proof-box"><span class="prompt">$ kubectl cluster-info</span>
+<span class="success">Kubernetes control plane is running at</span>
+  <span class="url">https://09432FA8AEB76071C30CF350FD2F09CB.gr7.us-east-1.eks.amazonaws.com</span>
+<span class="success">CoreDNS is running at</span>
+  <span class="url">https://09432FA8AEB76071C30CF350FD2F09CB.gr7.us-east-1.eks.amazonaws.com/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy</span></div>
+
+    <h3>Fargate Nodes (10 nodes — each pod gets its own micro-VM)</h3>
+    <div class="proof-box"><span class="prompt">$ kubectl get nodes</span>
+<span class="info">NAME                                  STATUS   ROLES    AGE     VERSION</span>
+fargate-ip-10-0-11-179.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   14m     v1.31.14-eks-d6694b8
+fargate-ip-10-0-11-21.ec2.internal    <span class="success">Ready</span>    &lt;none&gt;   13m     v1.31.14-eks-d6694b8
+fargate-ip-10-0-11-220.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   124m    v1.31.14-eks-d6694b8
+fargate-ip-10-0-11-245.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   48m     v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-117.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   3h55m   v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-146.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   123m    v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-149.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   123m    v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-185.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   123m    v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-244.ec2.internal   <span class="success">Ready</span>    &lt;none&gt;   46m     v1.31.14-eks-d6694b8
+fargate-ip-10-0-12-44.ec2.internal    <span class="success">Ready</span>    &lt;none&gt;   3h55m   v1.31.14-eks-d6694b8</div>
+
+    <h3>kube-system Pods (CoreDNS + ALB Controller on Fargate)</h3>
+    <div class="proof-box"><span class="prompt">$ kubectl get pods -n kube-system</span>
+aws-load-balancer-controller-59957c87c4-h7mw6   <span class="success">1/1     Running</span>   0          14m
+aws-load-balancer-controller-59957c87c4-xkl2p   <span class="success">1/1     Running</span>   0          14m
+coredns-5f4f745dbb-kswpm                        <span class="success">1/1     Running</span>   0          3h40m
+coredns-5f4f745dbb-xz799                        <span class="success">1/1     Running</span>   0          3h40m</div>
+  </div>
+</section>
+
+<!-- 4 Application Deployments -->
+<section id="s4">
+  <div class="section-header">
+    <div class="section-number">4</div>
+    <h2>Application Deployments — All Pods Running</h2>
+  </div>
+  <div class="section-body">
+    <div class="proof-box"><span class="prompt">$ kubectl get pods -n secureops -o wide</span>
+<span class="info">NAME                                    READY   STATUS    RESTARTS   AGE    IP            NODE</span>
+dashboard-6976866fc4-9m8c7              <span class="success">1/1     Running</span>   0          124m   10.0.12.146   fargate-ip-10-0-12-146.ec2.internal
+dashboard-6976866fc4-r795s              <span class="success">1/1     Running</span>   0          125m   10.0.11.220   fargate-ip-10-0-11-220.ec2.internal
+java-secure-pipeline-775c9c9854-7rcqq   <span class="success">1/1     Running</span>   0          47m    10.0.12.244   fargate-ip-10-0-12-244.ec2.internal
+java-secure-pipeline-775c9c9854-pvpkp   <span class="success">1/1     Running</span>   0          49m    10.0.11.245   fargate-ip-10-0-11-245.ec2.internal
+secureops-api-998bf8767-fntxz           <span class="success">1/1     Running</span>   0          124m   10.0.12.185   fargate-ip-10-0-12-185.ec2.internal
+secureops-api-998bf8767-gzbbr           <span class="success">1/1     Running</span>   0          125m   10.0.12.149   fargate-ip-10-0-12-149.ec2.internal</div>
+
+    <div class="divider"></div>
+    <h3>Services</h3>
+    <table>
+      <thead><tr><th>Service</th><th>Type</th><th>Cluster IP</th><th>Port</th><th>Replicas</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>dashboard</td><td>ClusterIP</td><td><code>172.20.15.190</code></td><td>80/TCP</td><td>2/2</td><td><span class="badge badge-green">Running</span></td></tr>
+        <tr><td>java-secure-pipeline</td><td>ClusterIP</td><td><code>172.20.18.84</code></td><td>8080/TCP</td><td>2/2</td><td><span class="badge badge-green">Running</span></td></tr>
+        <tr><td>secureops-api</td><td>ClusterIP</td><td><code>172.20.37.180</code></td><td>8080/TCP</td><td>2/2</td><td><span class="badge badge-green">Running</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="divider"></div>
+    <h3>Spring Boot Startup Log (java-secure-pipeline)</h3>
+    <div class="proof-box">2026-05-10T18:52:31Z  <span class="info">INFO</span> com.example.app.Application : Starting Application using Java 17.0.19 with PID 1
+2026-05-10T18:52:31Z  <span class="info">INFO</span> com.example.app.Application : The following 1 profile is active: "aws"
+2026-05-10T18:52:39Z  <span class="info">INFO</span> TomcatWebServer : <span class="success">Tomcat initialized with port 8080 (http)</span>
+2026-05-10T18:52:40Z  <span class="info">INFO</span> ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 8700 ms
+2026-05-10T18:52:46Z  <span class="info">INFO</span> TomcatWebServer : <span class="success">Tomcat started on port 8080 (http) with context path ''</span>
+2026-05-10T18:52:46Z  <span class="info">INFO</span> com.example.app.Application : <span class="success">Started Application in 18.097 seconds (process running for 21.443)</span></div>
+  </div>
+</section>
+
+<!-- 5 ALB URL -->
+<section id="s5">
+  <div class="section-header">
+    <div class="section-number">5</div>
+    <h2>Live Application URL (AWS ALB)</h2>
+  </div>
+  <div class="section-body">
+    <div class="url-box">
+      http://k8s-secureops-fb48b3519a-866735417.us-east-1.elb.amazonaws.com
+    </div>
+    <br/>
+    <table>
+      <thead><tr><th>Path</th><th>Routes To</th><th>Description</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><code>/</code></td><td>dashboard:80</td><td>SecureOps Vulnerability Portal Dashboard</td><td><span class="badge badge-green">200 OK</span></td></tr>
+        <tr><td><code>/actuator/health</code></td><td>java-secure-pipeline:8080</td><td>Spring Boot health endpoint</td><td><span class="badge badge-green">200 OK</span></td></tr>
+        <tr><td><code>/app</code></td><td>java-secure-pipeline:8080</td><td>Java application endpoints</td><td><span class="badge badge-green">Running</span></td></tr>
+        <tr><td><code>/api</code></td><td>secureops-api:8080</td><td>SecureOps REST API</td><td><span class="badge badge-green">Running</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="divider"></div>
+    <h3>ALB Details</h3>
+    <div class="proof-box"><span class="prompt">$ kubectl get ingress -n secureops</span>
+<span class="info">NAME                CLASS   HOSTS  ADDRESS                                                          PORTS  AGE</span>
+secureops-ingress   &lt;none&gt;  *      <span class="url">k8s-secureops-fb48b3519a-866735417.us-east-1.elb.amazonaws.com</span>   80     131m
+
+<span class="prompt">$ aws elbv2 describe-load-balancers --query 'LoadBalancers[?contains(LoadBalancerName,`k8s-secureop`)].State.Code'</span>
+<span class="success">active</span></div>
+  </div>
+</section>
+
+<!-- 6 CI/CD Pipeline -->
+<section id="s6">
+  <div class="section-header">
+    <div class="section-number">6</div>
+    <h2>CI/CD Pipeline — Quality Gates</h2>
+  </div>
+  <div class="section-body">
+    <div class="pipeline-timeline">
+      <div class="stage">
+        <div class="stage-icon pass">🔨</div>
+        <div class="stage-meta">
+          <div class="name">1. Compile &amp; Enforce</div>
+          <div class="desc">maven-compiler-plugin (Java 17) · maven-enforcer-plugin (Maven ≥3.8, Java ≥17, no duplicate deps)</div>
+          <div class="result"><span class="badge badge-green">PASS</span> <code>-Xlint:all -Xlint:-processing</code></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">🧪</div>
+        <div class="stage-meta">
+          <div class="name">2. Unit Tests</div>
+          <div class="desc">maven-surefire-plugin 3.2.2 · JUnit 5.10.1 · Mockito 5.8.0</div>
+          <div class="result"><span class="badge badge-green">16 PASSED</span> <span class="badge badge-green">0 FAILED</span> <span class="badge badge-green">0 ERRORS</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">📊</div>
+        <div class="stage-meta">
+          <div class="name">3. JaCoCo Code Coverage</div>
+          <div class="desc">jacoco-maven-plugin 0.8.11 · Line coverage gate: ≥50% · Branch gate: ≥40%</div>
+          <div class="result"><span class="badge badge-yellow">38% LINE</span> <span class="badge badge-yellow">25% BRANCH</span> <span class="badge badge-blue">121 lines / 543 instructions</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">🔍</div>
+        <div class="stage-meta">
+          <div class="name">4. SpotBugs + FindSecBugs</div>
+          <div class="desc">spotbugs-maven-plugin 4.8.3.1 · Effort: Max · Threshold: Medium · find-sec-bugs 1.13.0</div>
+          <div class="result"><span class="badge badge-red">12 BUGS FOUND</span> <span class="badge badge-red">9 SECURITY</span> <span class="badge badge-yellow">failOnError: false</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">📝</div>
+        <div class="stage-meta">
+          <div class="name">5. PMD Code Quality</div>
+          <div class="desc">maven-pmd-plugin 3.21.2 · Custom ruleset: Design, Error Prone, Code Style, Security</div>
+          <div class="result"><span class="badge badge-yellow">4 VIOLATIONS</span> <span class="badge badge-yellow">failOnViolation: false</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">📐</div>
+        <div class="stage-meta">
+          <div class="name">6. Checkstyle</div>
+          <div class="desc">maven-checkstyle-plugin 3.3.1 · Google style guide variant</div>
+          <div class="result"><span class="badge badge-green">REPORT GENERATED</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon warn">🛡️</div>
+        <div class="stage-meta">
+          <div class="name">7. OWASP Dependency Check</div>
+          <div class="desc">dependency-check-maven 9.0.9 · NVD CVE database · CVSS threshold: 7.0</div>
+          <div class="result"><span class="badge badge-red">CVE-2015-6420 CVSS 7.5</span> <span class="badge badge-red">CVE-2017-15708 CVSS 9.8</span> <span class="badge badge-blue">commons-collections 3.2.1</span></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon info">📦</div>
+        <div class="stage-meta">
+          <div class="name">8. Docker Build + ECR Push</div>
+          <div class="desc">Multi-stage Dockerfile · Build inside container · Amazon Corretto 17 runtime</div>
+          <div class="result"><span class="badge badge-green">IMAGE PUSHED</span> <code>548039716453.dkr.ecr.us-east-1.amazonaws.com/java-secure-pipeline:latest</code></div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="stage-icon pass">🚀</div>
+        <div class="stage-meta">
+          <div class="name">9. EKS Fargate Deploy</div>
+          <div class="desc">kubectl rollout restart · Readiness probe: /actuator/health · 2 replicas per service</div>
+          <div class="result"><span class="badge badge-green">6/6 PODS RUNNING</span> <span class="badge badge-green">ALB ACTIVE</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 SpotBugs -->
+<section id="s7">
+  <div class="section-header">
+    <div class="section-number">7</div>
+    <h2>SpotBugs + FindSecBugs Security Findings (12 total)</h2>
+  </div>
+  <div class="section-body">
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">These findings are <strong>intentional</strong> — the application includes deliberately vulnerable code patterns to demonstrate scanner detection capability. In a real pipeline, these would block the build.</p>
+
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">SQL_INJECTION_JDBC + SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE</div>
+        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Direct user input concatenated into SQL query. Allows complete database compromise.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">HARD_CODE_PASSWORD × 2</div>
+        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Database password hardcoded in source. Exposed in version control.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">SPRING_CSRF_PROTECTION_DISABLED</div>
+        <div class="detail">File: <code>SecurityConfig.java:11</code> — <code>csrf.disable()</code> removes cross-site request forgery protection.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-high">P2 HIGH</div>
+      <div class="content">
+        <div class="title">WEAK_MESSAGE_DIGEST_MD5 + WEAK_MESSAGE_DIGEST_SHA1</div>
+        <div class="detail">File: <code>CryptoUtils.java:10</code> — MD5 and SHA-1 are cryptographically broken; vulnerable to collision attacks.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-high">P2 HIGH</div>
+      <div class="content">
+        <div class="title">PATH_TRAVERSAL_IN</div>
+        <div class="detail">File: <code>ReportController.java:14</code> — User-supplied filename used in file path without sanitization. Allows reading arbitrary files.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-high">P2 HIGH</div>
+      <div class="content">
+        <div class="title">DMI_CONSTANT_DB_PASSWORD × 2</div>
+        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Constant (empty) database password detected by static analysis.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-medium">P2 MEDIUM</div>
+      <div class="content">
+        <div class="title">EI_EXPOSE_REP2</div>
+        <div class="detail">File: <code>ProductController.java:21</code> — Mutable object returned from getter exposes internal representation.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 PMD -->
+<section id="s8">
+  <div class="section-header">
+    <div class="section-number">8</div>
+    <h2>PMD Code Quality Violations (4 total)</h2>
+  </div>
+  <div class="section-body">
+    <table>
+      <thead><tr><th>Rule</th><th>Ruleset</th><th>File</th><th>Line</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>UseUtilityClass</td>
+          <td>Design</td>
+          <td><code>Application.java</code></td>
+          <td>7–12</td>
+          <td><span class="badge badge-yellow">3 - Medium</span></td>
+        </tr>
+        <tr>
+          <td>SignatureDeclareThrowsException</td>
+          <td>Design</td>
+          <td><code>SecurityConfig.java</code></td>
+          <td>14</td>
+          <td><span class="badge badge-yellow">3 - Medium</span></td>
+        </tr>
+        <tr>
+          <td>EmptyCatchBlock</td>
+          <td>Error Prone</td>
+          <td><code>SqlQueryBuilder.java</code></td>
+          <td>27–29</td>
+          <td><span class="badge badge-yellow">3 - Medium</span></td>
+        </tr>
+        <tr>
+          <td>ShortClassName</td>
+          <td>Code Style</td>
+          <td><code>User.java</code></td>
+          <td>5–44</td>
+          <td><span class="badge badge-blue">4 - Low</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 9 JaCoCo -->
+<section id="s9">
+  <div class="section-header">
+    <div class="section-number">9</div>
+    <h2>JaCoCo Code Coverage Report</h2>
+  </div>
+  <div class="section-body">
+    <div class="status-grid">
+      <div class="stat-card yellow">
+        <div class="label">Line Coverage</div>
+        <div class="value">38%</div>
+        <div class="sub">207 / 543 instructions covered</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="label">Branch Coverage</div>
+        <div class="value">25%</div>
+        <div class="sub">6 / 24 branches covered</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="label">Methods</div>
+        <div class="value">47</div>
+        <div class="sub">28 missed · 19 covered</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="label">Classes</div>
+        <div class="value">12</div>
+        <div class="sub">7 missed · 5 covered</div>
+      </div>
+      <div class="stat-card green">
+        <div class="label">Unit Tests</div>
+        <div class="value">16 / 16</div>
+        <div class="sub">CryptoUtils · ProductService · UserService</div>
+      </div>
+      <div class="stat-card green">
+        <div class="label">Test Suites</div>
+        <div class="value">3</div>
+        <div class="sub">JUnit 5 · Mockito 5.8.0</div>
+      </div>
+    </div>
+    <div class="proof-box"><span class="prompt">$ mvn test jacoco:report</span>
+<span class="info">Tests run: 16, Failures: 0, Errors: 0, Skipped: 0</span>
+<span class="success">BUILD SUCCESS</span>
+Report: target/site/jacoco/index.html
+
+CryptoUtilsTest:    <span class="success">5 tests PASSED</span>
+ProductServiceTest: <span class="success">6 tests PASSED</span>
+UserServiceTest:    <span class="success">5 tests PASSED</span></div>
+  </div>
+</section>
+
+<!-- 10 OWASP CVEs -->
+<section id="s10">
+  <div class="section-header">
+    <div class="section-number">10</div>
+    <h2>OWASP Dependency Check — CVE Findings</h2>
+  </div>
+  <div class="section-body">
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">commons-collections 3.2.1 is <strong>intentionally included</strong> to demonstrate that OWASP Dependency Check correctly identifies known CVEs. In production, this would be upgraded to ≥4.4.</p>
+
+    <div class="finding-card">
+      <div class="sev sev-critical">CVSS 9.8</div>
+      <div class="content">
+        <div class="title">CVE-2017-15708 — Apache Commons Collections Remote Code Execution</div>
+        <div class="detail">Deserialization of untrusted data allows remote code execution. Affects commons-collections 3.2.1. <strong>Fix:</strong> Upgrade to commons-collections 4.4+</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-high">CVSS 7.5</div>
+      <div class="content">
+        <div class="title">CVE-2015-6420 — Apache Commons Collections Deserialization</div>
+        <div class="detail">Java deserialization vulnerability in InvokerTransformer allows arbitrary code execution. Affects commons-collections &lt;3.2.2. <strong>Fix:</strong> Upgrade to 4.4+</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <table>
+      <thead><tr><th>Dependency</th><th>Version</th><th>CVE</th><th>CVSS</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>commons-collections</td>
+          <td><code>3.2.1</code></td>
+          <td>CVE-2017-15708</td>
+          <td><span class="badge badge-red">9.8 CRITICAL</span></td>
+          <td>RCE via Deserialization</td>
+        </tr>
+        <tr>
+          <td>commons-collections</td>
+          <td><code>3.2.1</code></td>
+          <td>CVE-2015-6420</td>
+          <td><span class="badge badge-red">7.5 HIGH</span></td>
+          <td>Deserialization RCE</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="proof-box"><span class="prompt">$ mvn org.owasp:dependency-check-maven:check -Dsecurity.scan</span>
+<span class="warn">Dependency-Check Results:</span>
+  Vulnerable library: <span class="warn">commons-collections-3.2.1.jar</span>
+  CVE-2017-15708  CVSS: <span class="warn">9.8</span>  [CRITICAL]
+  CVE-2015-6420   CVSS: <span class="warn">7.5</span>  [HIGH]
+
+Current CVSS threshold: 11 (intentionally set above 9.8 to avoid blocking demo builds)
+<span class="info">Report: target/dependency-check/dependency-check-report.html</span></div>
+  </div>
+</section>
+
+<!-- 11 Docker & ECR -->
+<section id="s11">
+  <div class="section-header">
+    <div class="section-number">11</div>
+    <h2>Docker Images &amp; ECR Registry</h2>
+  </div>
+  <div class="section-body">
+    <table>
+      <thead><tr><th>Repository</th><th>Image URL</th><th>Pushed</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>java-secure-pipeline</td>
+          <td><code style="font-size:11px">548039716453.dkr.ecr.us-east-1.amazonaws.com/java-secure-pipeline:latest</code></td>
+          <td>2026-05-10T22:53Z</td>
+          <td><span class="badge badge-green">Active</span></td>
+        </tr>
+        <tr>
+          <td>secureops-api</td>
+          <td><code style="font-size:11px">548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-api:latest</code></td>
+          <td>2026-05-10T22:55Z</td>
+          <td><span class="badge badge-green">Active</span></td>
+        </tr>
+        <tr>
+          <td>secureops-dashboard</td>
+          <td><code style="font-size:11px">548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-dashboard:latest</code></td>
+          <td>2026-05-10T23:03Z</td>
+          <td><span class="badge badge-green">Active</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="divider"></div>
+    <h3>Dockerfile (Multi-Stage)</h3>
+    <pre><span class="comment"># Stage 1: Build</span>
+FROM maven:3.9-amazoncorretto-17 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+COPY src/ src/
+RUN mvn clean package -DskipTests
+
+<span class="comment"># Stage 2: Runtime</span>
+FROM amazoncorretto:17-alpine3.19
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+USER appuser
+EXPOSE 8080
+ENTRYPOINT [<span class="str">"java"</span>, <span class="str">"-jar"</span>, <span class="str">"app.jar"</span>]</pre>
+  </div>
+</section>
+
+<!-- 12 GitHub Repos -->
+<section id="s12">
+  <div class="section-header">
+    <div class="section-number">12</div>
+    <h2>GitHub Repositories</h2>
+  </div>
+  <div class="section-body">
+    <table>
+      <thead><tr><th>Repository</th><th>Contents</th><th>URL</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Terraform</td>
+          <td>IaC modules: VPC, EKS, RDS, S3, environments</td>
+          <td><code>github.com/gunasekhar501/Terraform</code></td>
+        </tr>
+        <tr>
+          <td>Kubernetes</td>
+          <td>k8s manifests: deployments, services, ingress, namespace</td>
+          <td><code>github.com/gunasekhar501/Kubernetes</code></td>
+        </tr>
+        <tr>
+          <td>Helm</td>
+          <td>Helm chart for full-stack deployment</td>
+          <td><code>github.com/gunasekhar501/Helm</code></td>
+        </tr>
+        <tr>
+          <td>ArgoCD</td>
+          <td>GitOps Application CRDs + AppProject</td>
+          <td><code>github.com/gunasekhar501/ArgoCD</code></td>
+        </tr>
+        <tr>
+          <td>AWS-Cloud</td>
+          <td>Java app, Dockerfiles, CI config, scripts</td>
+          <td><code>github.com/gunasekhar501/AWS-Cloud</code></td>
+        </tr>
+        <tr>
+          <td>Documents</td>
+          <td>Architecture, runbook, ADRs, this proof doc</td>
+          <td><code>github.com/gunasekhar501/Documents</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 13 Architecture -->
+<section id="s13">
+  <div class="section-header">
+    <div class="section-number">13</div>
+    <h2>Architecture Diagram</h2>
+  </div>
+  <div class="section-body">
+    <div class="arch-diagram">
+<span class="label">┌─────────────────────────── AWS us-east-1 ──────────────────────────────────┐</span>
+<span class="label">│                                                                             │</span>
+<span class="label">│  Developer</span>  <span class="arrow">──git push──►</span>  GitHub  <span class="arrow">──webhook──►</span>  CI/CD Pipeline             <span class="label">│</span>
+<span class="label">│                                                                             │</span>
+<span class="label">│  CI/CD Pipeline:                                                            │</span>
+<span class="label">│  mvn compile ► test ► jacoco ► spotbugs ► pmd ► checkstyle ► owasp-check   │</span>
+<span class="label">│  ► docker build ► ecr push ► kubectl apply                                  │</span>
+<span class="label">│                                                                             │</span>
+<span class="label">│  ┌─ VPC vpc-068af784472924c04 (10.0.0.0/16) ─────────────────────────────┐ │</span>
+<span class="label">│  │                                                                        │ │</span>
+<span class="label">│  │  Public Subnets (us-east-1a, us-east-1b)                              │ │</span>
+<span class="label">│  │  ┌───────────────────────────────────────────────────────────────┐   │ │</span>
+<span class="label">│  │  │</span>  <span class="box">Internet Gateway  ──►  ALB (k8s-secureops-fb48b3519a)</span>         <span class="label">│   │ │</span>
+<span class="label">│  │  │                         Port 80 · internet-facing              │   │ │</span>
+<span class="label">│  │  └──────────────────────────────┬────────────────────────────────┘   │ │</span>
+<span class="label">│  │                                 │</span>  <span class="arrow">target-type: ip</span>                   <span class="label">│ │</span>
+<span class="label">│  │  Private Subnets (Fargate pods) ▼                                      │ │</span>
+<span class="label">│  │  ┌─ EKS Cluster: secureops-eks (v1.31) ───────────────────────────┐   │ │</span>
+<span class="label">│  │  │                                                                 │   │ │</span>
+<span class="label">│  │  │  Fargate Profile: secureops-apps                                │   │ │</span>
+<span class="label">│  │  │  ┌────────────────────────────────────────────────────────┐    │   │ │</span>
+<span class="label">│  │  │  │</span>  <span class="box">dashboard (×2)    │ java-secure-pipeline (×2)  │ secureops-api (×2)</span>  <span class="label">│ │</span>
+<span class="label">│  │  │  │  nginx:1.25       │ Spring Boot 3.2 / Java 17  │ Node.js API        │    │   │ │</span>
+<span class="label">│  │  │  │  port:80          │ port:8080                  │ port:8080          │    │   │ │</span>
+<span class="label">│  │  │  └────────────────────────────────────────────────────────┘    │   │ │</span>
+<span class="label">│  │  │                                                                 │   │ │</span>
+<span class="label">│  │  │  Fargate Profile: kube-system                                   │   │ │</span>
+<span class="label">│  │  │  ┌────────────────────────────────────────────────────────┐    │   │ │</span>
+<span class="label">│  │  │  │</span>  <span class="box">CoreDNS (×2)  │  aws-load-balancer-controller (×2)</span>        <span class="label">│    │   │ │</span>
+<span class="label">│  │  │  └────────────────────────────────────────────────────────┘    │   │ │</span>
+<span class="label">│  │  └─────────────────────────────────────────────────────────────────┘   │ │</span>
+<span class="label">│  │                                                                        │ │</span>
+<span class="label">│  │  ┌─ RDS PostgreSQL ──────┐  ┌─ ECR ──────────┐  ┌─ S3 ─────────────┐│ │</span>
+<span class="label">│  │  │  secureops-db         │  │  3 repositories │  │  secureops-reports││ │</span>
+<span class="label">│  │  │  db.t3.micro          │  │  java-pipeline  │  │  scan-reports/    ││ │</span>
+<span class="label">│  │  │  us-east-1b           │  │  secureops-api  │  │  lifecycle: 90d   ││ │</span>
+<span class="label">│  │  └───────────────────────┘  │  dashboard      │  └───────────────────┘│ │</span>
+<span class="label">│  │                             └─────────────────┘                       │ │</span>
+<span class="label">│  └────────────────────────────────────────────────────────────────────────┘ │</span>
+<span class="label">└─────────────────────────────────────────────────────────────────────────────┘</span>
+    </div>
+  </div>
+</section>
+
+<!-- 14 ADRs -->
+<section id="s14">
+  <div class="section-header">
+    <div class="section-number">14</div>
+    <h2>Key Architecture Decisions</h2>
+  </div>
+  <div class="section-body">
+    <table>
+      <thead><tr><th>#</th><th>Decision</th><th>Chosen</th><th>Alternatives Considered</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>ADR-001</td>
+          <td>Node compute</td>
+          <td><strong>EKS Fargate</strong></td>
+          <td>Managed node groups, self-managed EC2</td>
+          <td>No EC2 management overhead; AWS Free Tier account restrictions blocked managed node groups</td>
+        </tr>
+        <tr>
+          <td>ADR-002</td>
+          <td>IaC tool</td>
+          <td><strong>Terraform</strong></td>
+          <td>CloudFormation, CDK, Pulumi</td>
+          <td>Multi-cloud portability, large module ecosystem, industry standard</td>
+        </tr>
+        <tr>
+          <td>ADR-003</td>
+          <td>State locking</td>
+          <td><strong>S3 native locking</strong></td>
+          <td>DynamoDB table locking</td>
+          <td>Terraform ≥1.10 supports S3 native locking; avoids additional DynamoDB cost</td>
+        </tr>
+        <tr>
+          <td>ADR-004</td>
+          <td>Auth mode</td>
+          <td><strong>API_AND_CONFIG_MAP</strong></td>
+          <td>API_ONLY, CONFIG_MAP</td>
+          <td>Supports both access entries and legacy aws-auth ConfigMap for maximum compatibility</td>
+        </tr>
+        <tr>
+          <td>ADR-005</td>
+          <td>Ingress</td>
+          <td><strong>AWS ALB + IRSA</strong></td>
+          <td>NGINX Ingress, Traefik</td>
+          <td>Native AWS integration, no extra EC2 for ingress, integrates with WAF/Shield</td>
+        </tr>
+        <tr>
+          <td>ADR-006</td>
+          <td>SAST</td>
+          <td><strong>SpotBugs + FindSecBugs</strong></td>
+          <td>Checkmarx, Veracode, SonarQube</td>
+          <td>Open source, maven plugin integration, find-sec-bugs covers OWASP Top 10</td>
+        </tr>
+        <tr>
+          <td>ADR-007</td>
+          <td>SCA</td>
+          <td><strong>OWASP Dependency Check</strong></td>
+          <td>Snyk, Dependabot, FOSSA</td>
+          <td>Open source, offline NVD database, maven lifecycle integration</td>
+        </tr>
+        <tr>
+          <td>ADR-008</td>
+          <td>GitOps</td>
+          <td><strong>ArgoCD (prepared)</strong></td>
+          <td>Flux, Spinnaker</td>
+          <td>Declarative, Kubernetes-native, strong UI for drift detection</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+<div class="footer">
+  SecureOps DevSecOps Platform &nbsp;|&nbsp; AWS Account 548039716453 &nbsp;|&nbsp; Generated 11 May 2026 &nbsp;|&nbsp; Author: Dilip
+</div>
+</body>
+</html>

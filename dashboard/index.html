@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security & Quality Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --pass:      #238636;
+      --pass-glow: #2ea04326;
+      --fail:      #da3633;
+      --fail-glow: #da363326;
+      --warn:      #9e6a03;
+      --warn-glow: #d2991226;
+      --accent:    #1f6feb;
+      --accent2:   #388bfd;
+      --radius:    10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 20px 48px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-left h1 { font-size: 1.25rem; font-weight: 600; }
+    .header-left p  { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+    }
+    .badge.pass { background: var(--pass-glow); color: #3fb950; border: 1px solid #238636; }
+    .badge.fail { background: var(--fail-glow); color: #f85149; border: 1px solid #da3633; }
+    .badge.warn { background: var(--warn-glow); color: #e3b341; border: 1px solid #9e6a03; }
+
+    /* ── Layout ── */
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    /* ── Stat cards ── */
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+    }
+    .stat-card.pass-card::before { background: var(--pass); }
+    .stat-card.fail-card::before { background: var(--fail); }
+    .stat-card.warn-card::before { background: var(--warn); }
+
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+    .stat-value { font-size: 2rem; font-weight: 700; margin: 6px 0 2px; line-height: 1; }
+    .stat-value.pass { color: #3fb950; }
+    .stat-value.fail { color: #f85149; }
+    .stat-value.warn { color: #e3b341; }
+    .stat-sub   { font-size: 0.75rem; color: var(--muted); }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .panel-header .icon { font-size: 1rem; margin-right: 8px; }
+
+    /* ── Gate list ── */
+    .gate-list { list-style: none; }
+    .gate-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.83rem;
+      transition: background .15s;
+    }
+    .gate-item:last-child { border-bottom: none; }
+    .gate-item:hover { background: #ffffff08; }
+
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.pass { background: #3fb950; box-shadow: 0 0 6px #3fb95088; }
+    .dot.fail { background: #f85149; box-shadow: 0 0 6px #f8514988; }
+    .dot.warn { background: #e3b341; box-shadow: 0 0 6px #e3b34188; }
+
+    .gate-name { flex: 1; }
+    .gate-meta { color: var(--muted); font-size: 0.76rem; text-align: right; }
+
+    /* ── CVE table ── */
+    .cve-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .cve-table th {
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      background: #0d111788;
+      border-bottom: 1px solid var(--border);
+    }
+    .cve-table td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .cve-table tr:last-child td { border-bottom: none; }
+    .cve-table tr:hover td { background: #ffffff06; }
+
+    .severity {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+    .severity.CRITICAL { background: #67060380; color: #ffa198; border: 1px solid #67060380; }
+    .severity.HIGH     { background: #6e130380; color: #ffa657; border: 1px solid #9e4a0380; }
+    .severity.MEDIUM   { background: #4d3a0080; color: #e3b341; border: 1px solid #6e500080; }
+    .severity.LOW      { background: #1a2b4a80; color: #79c0ff; border: 1px solid #1f6feb80; }
+
+    /* ── Coverage bar ── */
+    .metric-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-name { width: 130px; flex-shrink: 0; color: var(--muted); font-size: 0.78rem; }
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      background: #30363d;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #1f6feb, #388bfd);
+      transition: width .6s ease;
+    }
+    .bar-fill.green  { background: linear-gradient(90deg, #238636, #3fb950); }
+    .bar-fill.yellow { background: linear-gradient(90deg, #9e6a03, #e3b341); }
+    .bar-fill.red    { background: linear-gradient(90deg, #da3633, #f85149); }
+    .metric-pct { width: 42px; text-align: right; font-weight: 600; font-size: 0.8rem; }
+
+    /* ── Pipeline timeline ── */
+    .timeline { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+    .tl-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.82rem;
+    }
+    .tl-icon {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .tl-icon.pass { background: var(--pass-glow); border: 1.5px solid var(--pass); color: #3fb950; }
+    .tl-icon.fail { background: var(--fail-glow); border: 1.5px solid var(--fail); color: #f85149; }
+    .tl-icon.warn { background: var(--warn-glow); border: 1.5px solid var(--warn); color: #e3b341; }
+    .tl-icon.running { background: #1f6feb22; border: 1.5px solid #1f6feb; color: #79c0ff; animation: pulse 1.2s infinite; }
+
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+    .tl-body { flex: 1; }
+    .tl-name { font-weight: 600; }
+    .tl-time { color: var(--muted); font-size: 0.73rem; }
+    .tl-connector {
+      width: 2px; height: 10px;
+      background: var(--border);
+      margin-left: 12px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.73rem;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Tabs (CVE / Suppressions) ── */
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab {
+      padding: 10px 18px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      user-select: none;
+    }
+    .tab.active { color: var(--accent2); border-color: var(--accent2); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="header-left">
+    <h1>Security &amp; Quality Dashboard</h1>
+    <p>java-secure-pipeline · branch: <strong>main</strong> · run #142 · 06 May 2026 09:14 UTC</p>
+  </div>
+  <span class="badge pass">&#10003; All Gates Passed</span>
+</header>
+
+<!-- ── Summary stats ── -->
+<div class="grid-4">
+  <div class="stat-card pass-card">
+    <div class="stat-label">Coverage</div>
+    <div class="stat-value pass">87%</div>
+    <div class="stat-sub">Threshold: 80%</div>
+  </div>
+  <div class="stat-card pass-card">
+    <div class="stat-label">CVEs Found</div>
+    <div class="stat-value pass">0</div>
+    <div class="stat-sub">CVSS ≥ 7 · 0 suppressed</div>
+  </div>
+  <div class="stat-card pass-card">
+    <div class="stat-label">Security Rating</div>
+    <div class="stat-value pass">A</div>
+    <div class="stat-sub">SonarQube</div>
+  </div>
+  <div class="stat-card pass-card">
+    <div class="stat-label">PMD Violations</div>
+    <div class="stat-value pass">0</div>
+    <div class="stat-sub">0 SpotBugs · 0 Checkstyle</div>
+  </div>
+</div>
+
+<!-- ── Main two-column area ── -->
+<div class="grid-2">
+
+  <!-- Quality Gates -->
+  <div class="panel">
+    <div class="panel-header">
+      <span><span class="icon">🛡️</span>Quality &amp; Security Gates</span>
+      <span class="badge pass">7 / 7 Passed</span>
+    </div>
+    <ul class="gate-list">
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">Build &amp; Unit Tests</span>
+        <span class="gate-meta">42s · 5 tests · 0 failures</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">JaCoCo Coverage Gate</span>
+        <span class="gate-meta">Line 87% · Branch 81%</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">Checkstyle</span>
+        <span class="gate-meta">0 violations</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">PMD + CPD</span>
+        <span class="gate-meta">0 violations · 0 duplicates</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">SpotBugs + find-sec-bugs</span>
+        <span class="gate-meta">0 bugs · 0 security issues</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">OWASP Dependency Check</span>
+        <span class="gate-meta">0 CVEs (CVSS ≥ 7)</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">Trivy Container Scan</span>
+        <span class="gate-meta">0 CRITICAL · 0 HIGH</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">SonarQube Enterprise Gate</span>
+        <span class="gate-meta">Passed · A/A/A ratings</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">CodeQL SAST</span>
+        <span class="gate-meta">0 alerts · security-extended</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Pipeline Timeline -->
+  <div class="panel">
+    <div class="panel-header">
+      <span><span class="icon">⚡</span>Pipeline Run #142</span>
+      <span style="color:var(--muted);font-size:0.78rem;">Total: 4m 37s</span>
+    </div>
+    <div class="timeline">
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">Build &amp; Unit Tests</div>
+          <div class="tl-time">42s</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">Code Quality Gate</div>
+          <div class="tl-time">58s · Checkstyle, PMD, SpotBugs</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">OWASP Dependency Check</div>
+          <div class="tl-time">1m 12s · 0 CVEs ≥ CVSS 7</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">Trivy Container Scan</div>
+          <div class="tl-time">34s · eclipse-temurin:17-jre-alpine</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">SonarQube Analysis + Gate</div>
+          <div class="tl-time">48s · Enterprise Gate: Passed</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">CodeQL SAST</div>
+          <div class="tl-time">23s · security-extended</div>
+        </div>
+      </div>
+      <div class="tl-connector"></div>
+      <div class="tl-step">
+        <div class="tl-icon pass">✓</div>
+        <div class="tl-body">
+          <div class="tl-name">All Gates Pass — Merge Unblocked</div>
+          <div class="tl-time">4m 37s total</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Coverage metrics + CVE detail ── -->
+<div class="grid-2">
+
+  <!-- Coverage metrics -->
+  <div class="panel">
+    <div class="panel-header">
+      <span><span class="icon">📊</span>SonarQube Metrics</span>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Line Coverage</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:87%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">87%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Branch Coverage</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:81%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">81%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Duplication</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:1.2%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">1.2%</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Complexity</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:22%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">22</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Code Smells</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:4%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">2</div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-name">Tech Debt</div>
+      <div class="bar-track"><div class="bar-fill green" style="width:6%"></div></div>
+      <div class="metric-pct" style="color:#3fb950">8m</div>
+    </div>
+    <div class="metric-row" style="background:#0d111744">
+      <div class="metric-name" style="color:var(--text);font-weight:600">Security Rating</div>
+      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
+      <div class="metric-pct" style="color:#3fb950">●</div>
+    </div>
+    <div class="metric-row" style="background:#0d111744">
+      <div class="metric-name" style="color:var(--text);font-weight:600">Reliability</div>
+      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
+      <div class="metric-pct" style="color:#3fb950">●</div>
+    </div>
+    <div class="metric-row" style="background:#0d111744">
+      <div class="metric-name" style="color:var(--text);font-weight:600">Maintainability</div>
+      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
+      <div class="metric-pct" style="color:#3fb950">●</div>
+    </div>
+  </div>
+
+  <!-- CVE Detail -->
+  <div class="panel">
+    <div class="panel-header"><span><span class="icon">🔍</span>Dependency Vulnerability Detail</span></div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab(this,'tab-found')">Found (0)</div>
+      <div class="tab" onclick="switchTab(this,'tab-suppressed')">Suppressed (0)</div>
+      <div class="tab" onclick="switchTab(this,'tab-all')">All Scanned</div>
+    </div>
+
+    <div id="tab-found" class="tab-pane active">
+      <div style="padding:32px;text-align:center;color:var(--muted);font-size:0.85rem">
+        <div style="font-size:2rem;margin-bottom:8px">✅</div>
+        No vulnerabilities with CVSS ≥ 7 found.<br/>
+        <span style="font-size:0.75rem">Run weekly scan for CVSS ≥ 4 audit.</span>
+      </div>
+    </div>
+
+    <div id="tab-suppressed" class="tab-pane">
+      <div style="padding:32px;text-align:center;color:var(--muted);font-size:0.85rem">
+        No suppressions configured.<br/>
+        <span style="font-size:0.75rem">Add to config/owasp-suppressions.xml with mandatory justification.</span>
+      </div>
+    </div>
+
+    <div id="tab-all" class="tab-pane">
+      <table class="cve-table">
+        <thead>
+          <tr>
+            <th>Dependency</th>
+            <th>Version</th>
+            <th>CVSS</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>spring-boot-starter-web</td>
+            <td>3.2.2</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+          <tr>
+            <td>spring-boot-starter-security</td>
+            <td>3.2.2</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+          <tr>
+            <td>spring-boot-starter-validation</td>
+            <td>3.2.2</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+          <tr>
+            <td>jackson-databind</td>
+            <td>2.16.1</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+          <tr>
+            <td>logback-classic</td>
+            <td>1.4.14</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+          <tr>
+            <td>tomcat-embed-core</td>
+            <td>10.1.18</td>
+            <td>—</td>
+            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── Simulated failure view (toggle) ── -->
+<div class="panel" style="margin-bottom:24px">
+  <div class="panel-header">
+    <span><span class="icon">🔴</span>Simulated Gate Failure (example)</span>
+    <button onclick="toggleFailure()" id="toggleBtn"
+      style="background:#21262d;border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:6px;font-size:0.78rem;cursor:pointer">
+      Show Failure Example
+    </button>
+  </div>
+  <div id="failurePanel" style="display:none">
+    <ul class="gate-list">
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">Build &amp; Unit Tests</span>
+        <span class="gate-meta">Passed</span>
+      </li>
+      <li class="gate-item" style="background:#da363310">
+        <span class="dot fail"></span>
+        <span class="gate-name">JaCoCo Coverage Gate</span>
+        <span class="gate-meta" style="color:#f85149">Line 62% &lt; 80% threshold</span>
+      </li>
+      <li class="gate-item" style="background:#da363310">
+        <span class="dot fail"></span>
+        <span class="gate-name">OWASP Dependency Check</span>
+        <span class="gate-meta" style="color:#f85149">2 CVEs found — CVSS 9.8, 8.1</span>
+      </li>
+      <li class="gate-item" style="background:#9e6a0310">
+        <span class="dot warn"></span>
+        <span class="gate-name">SpotBugs</span>
+        <span class="gate-meta" style="color:#e3b341">1 MEDIUM security issue</span>
+      </li>
+      <li class="gate-item">
+        <span class="dot pass"></span>
+        <span class="gate-name">Checkstyle / PMD</span>
+        <span class="gate-meta">Passed</span>
+      </li>
+    </ul>
+    <div style="padding:10px 18px;background:#da363318;border-top:1px solid var(--border);font-size:0.8rem;color:#f85149">
+      ⛔ Merge blocked — 3 gate(s) failed. Fix coverage, update vulnerable dependencies, and resolve SpotBugs finding.
+    </div>
+    <!-- CVE detail table for failure -->
+    <table class="cve-table" style="margin-top:0">
+      <thead>
+        <tr><th>CVE</th><th>Dependency</th><th>CVSS</th><th>Severity</th><th>Fix</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:#79c0ff;font-family:monospace">CVE-2023-34462</td>
+          <td>netty-handler 4.1.86</td>
+          <td style="color:#ffa198;font-weight:700">9.8</td>
+          <td><span class="severity CRITICAL">CRITICAL</span></td>
+          <td style="color:#3fb950">→ 4.1.94.Final</td>
+        </tr>
+        <tr>
+          <td style="color:#79c0ff;font-family:monospace">CVE-2023-44487</td>
+          <td>tomcat-embed 10.1.4</td>
+          <td style="color:#ffa657;font-weight:700">8.1</td>
+          <td><span class="severity HIGH">HIGH</span></td>
+          <td style="color:#3fb950">→ 10.1.14</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<footer>
+  java-secure-pipeline · Java 17 · SpotBugs + find-sec-bugs · PMD · Checkstyle · OWASP DC · Trivy · SonarQube · CodeQL
+</footer>
+
+<script>
+  function switchTab(el, paneId) {
+    el.closest('.panel').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.closest('.panel').querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(paneId).classList.add('active');
+  }
+
+  function toggleFailure() {
+    const panel = document.getElementById('failurePanel');
+    const btn   = document.getElementById('toggleBtn');
+    const shown = panel.style.display !== 'none';
+    panel.style.display = shown ? 'none' : 'block';
+    btn.textContent = shown ? 'Show Failure Example' : 'Hide Failure Example';
+  }
+
+  // Animate bars on load
+  document.querySelectorAll('.bar-fill').forEach(bar => {
+    const w = bar.style.width;
+    bar.style.width = '0';
+    setTimeout(() => bar.style.width = w, 100);
+  });
+</script>
+</body>
+</html>

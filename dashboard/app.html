@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SecurePipeline · Triage</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sw:232px;
+  --bg:#0d1117;--surf:#161b22;--surf2:#1c2128;--surf3:#21262d;
+  --border:#30363d;--border2:#21262d;
+  --text:#e6edf3;--muted:#8b949e;--muted2:#6e7681;
+  --accent:#2f81f7;--accent-glow:#1f6feb22;
+  --C:#da3633;--C-t:#f85149;--C-bg:#da363318;
+  --H:#d1740f;--H-t:#ffa657;--H-bg:#d1740f18;
+  --M:#9e6a03;--M-t:#e3b341;--M-bg:#9e6a0318;
+  --L:#1a7f37;--L-t:#3fb950;--L-bg:#1a7f3718;
+  --I:#1f6feb;--I-t:#79c0ff;--I-bg:#1f6feb18;
+  --r:8px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:13px}
+
+/* ── Sidebar ── */
+.sb{width:var(--sw);min-width:var(--sw);background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh;overflow-y:auto}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:16px 14px 12px;border-bottom:1px solid var(--border)}
+.sb-logo-icon{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#1f6feb,#58a6ff);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.sb-logo-text{font-weight:700;font-size:.85rem;line-height:1.2}
+.sb-logo-sub{font-size:.65rem;color:var(--muted)}
+.sb-section{padding:14px 10px 3px;font-size:.64rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:7px 12px;margin:1px 5px;border-radius:6px;cursor:pointer;font-size:.8rem;color:var(--muted);transition:all .12s;user-select:none}
+.sb-item:hover{background:#ffffff0d;color:var(--text)}
+.sb-item.active{background:var(--accent-glow);color:var(--accent);font-weight:600}
+.sb-item .ic{font-size:14px;width:17px;text-align:center;flex-shrink:0}
+.sb-badge{margin-left:auto;padding:1px 6px;border-radius:8px;font-size:.63rem;font-weight:700}
+.sb-badge.c{background:#da363340;color:var(--C-t)}
+.sb-badge.h{background:#d1740f30;color:var(--H-t)}
+.sb-badge.ok{background:#23863630;color:var(--L-t)}
+.sb-badge.blue{background:#1f6feb30;color:var(--I-t)}
+.sb-footer{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border);font-size:.7rem;color:var(--muted)}
+.sb-footer strong{color:var(--text)}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:var(--surf);flex-shrink:0;gap:12px}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-title{font-size:.88rem;font-weight:600}
+.run-info{font-size:.72rem;color:var(--muted);padding:3px 10px;background:var(--surf3);border:1px solid var(--border);border-radius:5px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:6px;font-size:.76rem;font-weight:600;border:1px solid var(--border);background:var(--surf2);color:var(--text);cursor:pointer;transition:all .12s;white-space:nowrap}
+.btn:hover{border-color:#484f58;background:var(--surf3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#388bfd}
+.btn.sm{padding:4px 9px;font-size:.72rem}
+
+/* ── Content ── */
+.content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.page{display:none;flex:1;flex-direction:column;overflow:hidden}
+.page.active{display:flex}
+
+/* ── Summary bar ── */
+.summary-bar{display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.scard{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;min-width:130px;cursor:pointer;transition:border-color .12s}
+.scard:hover{border-color:#484f58}
+.scard.active-filter{border-color:var(--accent);background:var(--accent-glow)}
+.scard-icon{font-size:18px}
+.scard-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.scard-val{font-size:1.35rem;font-weight:700;line-height:1}
+.scard-val.c{color:var(--C-t)}.scard-val.h{color:var(--H-t)}.scard-val.m{color:var(--M-t)}.scard-val.l{color:var(--L-t)}.scard-val.info{color:var(--I-t)}.scard-val.ok{color:var(--L-t)}
+.scard-sub{font-size:.65rem;color:var(--muted)}
+
+/* ── Toolbar ── */
+.triage-toolbar{display:flex;align-items:center;gap:8px;padding:10px 20px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:6px;background:var(--surf);border:1px solid var(--border);border-radius:6px;padding:5px 10px;min-width:220px}
+.search-box input{background:none;border:none;color:var(--text);font-size:.78rem;outline:none;width:100%}
+.search-box input::placeholder{color:var(--muted2)}
+.filter-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:5px;font-size:.72rem;font-weight:600;border:1px solid var(--border);background:var(--surf2);color:var(--muted);cursor:pointer;transition:all .12s;user-select:none}
+.filter-chip:hover{color:var(--text);border-color:#484f58}
+.filter-chip.active{color:var(--accent);border-color:var(--accent);background:var(--accent-glow)}
+.filter-sep{width:1px;height:22px;background:var(--border);margin:0 2px}
+select.sel{background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:6px;font-size:.75rem;cursor:pointer;outline:none}
+select.sel:focus{border-color:var(--accent)}
+.bulk-actions{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--accent-glow);border:1px solid var(--accent);border-radius:6px;font-size:.75rem;color:var(--accent);animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Triage table ── */
+.triage-table-wrap{flex:1;overflow-y:auto}
+table.triage{width:100%;border-collapse:collapse}
+table.triage th{position:sticky;top:0;z-index:10;background:#0f1117ee;backdrop-filter:blur(4px);padding:8px 12px;text-align:left;font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap;user-select:none;cursor:pointer}
+table.triage th:hover{color:var(--text)}
+table.triage th.sort-asc::after{content:" ↑"}
+table.triage th.sort-desc::after{content:" ↓"}
+table.triage td{padding:0;border-bottom:1px solid var(--border2);vertical-align:middle}
+table.triage tr:hover td{background:#ffffff04}
+table.triage tr.selected td{background:#1f6feb0c}
+table.triage tr.dismissed td{opacity:.45}
+
+.td-pad{padding:9px 12px}
+.cb{width:14px;height:14px;cursor:pointer;accent-color:var(--accent)}
+
+/* Severity pill */
+.sev{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-size:.67rem;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.sev.C{background:var(--C-bg);color:var(--C-t);border:1px solid #da363344}
+.sev.H{background:var(--H-bg);color:var(--H-t);border:1px solid #d1740f44}
+.sev.M{background:var(--M-bg);color:var(--M-t);border:1px solid #9e6a0344}
+.sev.L{background:var(--L-bg);color:var(--L-t);border:1px solid #1a7f3744}
+.sev.I{background:var(--I-bg);color:var(--I-t);border:1px solid #1f6feb44}
+
+/* Tool badge */
+.tool{display:inline-block;padding:2px 7px;border-radius:4px;font-size:.65rem;font-weight:600;background:var(--surf3);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+
+/* Status pill */
+.status{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:.68rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .12s;white-space:nowrap}
+.status:hover{filter:brightness(1.2)}
+.status.new{background:#da363318;color:var(--C-t);border-color:#da363333}
+.status.in-review{background:#1f6feb18;color:var(--I-t);border-color:#1f6feb33}
+.status.in-progress{background:#9e6a0318;color:var(--M-t);border-color:#9e6a0333}
+.status.fixed{background:#1a7f3718;color:var(--L-t);border-color:#1a7f3733}
+.status.accepted{background:#30363d;color:var(--muted);border-color:var(--border)}
+.status.false-positive{background:#21262d;color:var(--muted2);border-color:var(--border2)}
+
+/* Finding title + location */
+.find-title{font-weight:600;font-size:.8rem;color:var(--text);line-height:1.3}
+.find-loc{font-size:.7rem;color:var(--muted);margin-top:2px;font-family:"Fira Code",monospace}
+.find-desc{font-size:.7rem;color:var(--muted);margin-top:3px;max-width:340px;line-height:1.4}
+
+/* CVSS score */
+.cvss{font-weight:700;font-size:.8rem}
+.cvss.c{color:var(--C-t)}.cvss.h{color:var(--H-t)}.cvss.m{color:var(--M-t)}.cvss.l{color:var(--L-t)}.cvss.i{color:var(--I-t)}
+
+/* Assignee */
+.assignee{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;cursor:pointer;padding:3px 7px;border-radius:5px;border:1px solid transparent;transition:all .12s}
+.assignee:hover{background:var(--surf3);border-color:var(--border)}
+.avatar{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;flex-shrink:0}
+
+/* Action row */
+.row-actions{display:flex;gap:4px;opacity:0;transition:opacity .12s}
+table.triage tr:hover .row-actions{opacity:1}
+.ia{background:none;border:1px solid var(--border);color:var(--muted);padding:3px 8px;border-radius:4px;font-size:.7rem;cursor:pointer;transition:all .12s;white-space:nowrap}
+.ia:hover{color:var(--text);border-color:#484f58;background:var(--surf3)}
+.ia.fix{color:var(--L-t);border-color:#1a7f3744}
+.ia.fix:hover{background:var(--L-bg)}
+.ia.dismiss{color:var(--muted2)}
+
+/* ── Dropdown menu ── */
+.dropdown{position:relative}
+.dd-menu{position:absolute;right:0;top:calc(100% + 4px);background:var(--surf);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #00000066;z-index:100;min-width:170px;padding:4px;display:none}
+.dd-menu.open{display:block}
+.dd-item{padding:7px 12px;font-size:.78rem;border-radius:5px;cursor:pointer;transition:background .1s;display:flex;align-items:center;gap:8px}
+.dd-item:hover{background:var(--surf3)}
+.dd-item.danger{color:var(--C-t)}
+.dd-sep{height:1px;background:var(--border);margin:4px 0}
+
+/* ── Detail drawer ── */
+.drawer{position:fixed;right:0;top:0;height:100vh;width:440px;background:var(--surf);border-left:1px solid var(--border);z-index:200;transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);flex-shrink:0}
+.drawer-title{font-weight:600;font-size:.88rem}
+.drawer-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+.drawer-close:hover{color:var(--text);background:var(--surf3)}
+.drawer-body{flex:1;overflow-y:auto;padding:18px}
+.drawer-section{margin-bottom:20px}
+.drawer-section-title{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.drawer-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:12px}
+.drawer-row label{font-size:.75rem;color:var(--muted);flex-shrink:0;width:100px}
+.drawer-row .val{font-size:.78rem;text-align:right;flex:1}
+.code-block{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:"Fira Code",monospace;font-size:.73rem;line-height:1.6;color:#79c0ff;overflow-x:auto;margin-top:6px}
+.note-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:.78rem;resize:vertical;min-height:72px;outline:none;font-family:var(--font)}
+.note-input:focus{border-color:var(--accent)}
+.drawer-foot{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+
+/* ── Other pages ── */
+.inner-scroll{flex:1;overflow-y:auto;padding:20px}
+.card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:600}
+.card-body{padding:16px}
+.cards-row{display:grid;gap:12px;margin-bottom:16px}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1000px){.grid-4{grid-template-columns:repeat(2,1fr)}.grid-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.grid-4,.grid-3,.grid-2{grid-template-columns:1fr}}
+.stat-card{padding:16px}
+.stat-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat-val{font-size:1.9rem;font-weight:700;line-height:1;margin:5px 0 2px}
+.stat-val.pass{color:var(--L-t)}.stat-val.fail{color:var(--C-t)}.stat-val.blue{color:var(--I-t)}.stat-val.warn{color:var(--M-t)}
+.stat-sub{font-size:.7rem;color:var(--muted)}
+.cat{height:3px}.cat.pass{background:var(--L)}.cat.fail{background:var(--C)}.cat.warn{background:var(--M)}.cat.blue{background:var(--I)}
+
+.gate-list{list-style:none}
+.gate-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border2);font-size:.78rem}
+.gate-row:last-child{border-bottom:none}
+.gate-row:hover{background:#ffffff04}
+.gdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.gdot.pass{background:var(--L-t);box-shadow:0 0 5px #3fb95055}
+.gdot.fail{background:var(--C-t);box-shadow:0 0 5px #f8514955}
+.gdot.warn{background:var(--M-t);box-shadow:0 0 5px #e3b34155}
+.gate-name{flex:1}
+.gate-res{font-size:.7rem}
+.gate-res.pass{color:var(--L-t)}.gate-res.fail{color:var(--C-t)}.gate-res.warn{color:var(--M-t)}
+
+.bar-metric{display:flex;align-items:center;gap:10px;padding:8px 0}
+.bar-metric+.bar-metric{border-top:1px solid var(--border2)}
+.bm-label{width:130px;font-size:.75rem;color:var(--muted);flex-shrink:0}
+.bm-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.bm-fill{height:100%;border-radius:3px;transition:width .7s ease}
+.bm-fill.green{background:linear-gradient(90deg,#238636,#3fb950)}
+.bm-fill.blue{background:linear-gradient(90deg,#1f6feb,#58a6ff)}
+.bm-fill.yellow{background:linear-gradient(90deg,#9e6a03,#e3b341)}
+.bm-val{width:40px;text-align:right;font-size:.75rem;font-weight:600}
+.chart-wrap{position:relative;height:200px}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:20px;right:20px;z-index:999;background:var(--surf3);border:1px solid var(--border);border-radius:8px;padding:9px 14px;font-size:.78rem;opacity:0;transform:translateY(6px);transition:all .22s;pointer-events:none;max-width:280px}
+#toast.show{opacity:1;transform:translateY(0)}
+
+/* ── Overlay ── */
+#overlay{position:fixed;inset:0;background:#00000050;z-index:190;display:none}
+#overlay.open{display:block}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<nav class="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">🛡️</div>
+    <div>
+      <div class="sb-logo-text">SecurePipeline</div>
+      <div class="sb-logo-sub">Enterprise Java · Triage</div>
+    </div>
+  </div>
+
+  <div class="sb-section">Triage</div>
+  <div class="sb-item active" onclick="nav('triage',this)"><span class="ic">🚨</span> Triage Queue<span class="sb-badge c">8</span></div>
+  <div class="sb-item" onclick="nav('dashboard',this)"><span class="ic">📊</span> Dashboard</div>
+
+  <div class="sb-section">Security</div>
+  <div class="sb-item" onclick="nav('vulnscan',this)"><span class="ic">🔍</span> Dependency CVEs<span class="sb-badge c">2</span></div>
+  <div class="sb-item" onclick="nav('sast',this)"><span class="ic">🧬</span> SAST / CodeQL<span class="sb-badge h">3</span></div>
+  <div class="sb-item" onclick="nav('container',this)"><span class="ic">🐳</span> Container<span class="sb-badge ok">Clean</span></div>
+
+  <div class="sb-section">Quality</div>
+  <div class="sb-item" onclick="nav('sonar',this)"><span class="ic">📈</span> SonarQube<span class="sb-badge blue">A/A/A</span></div>
+  <div class="sb-item" onclick="nav('pipeline',this)"><span class="ic">⚡</span> Pipeline</div>
+
+  <div class="sb-footer">
+    <strong>main</strong> · run #142<br/>07 May 2026 · 09:14 UTC
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title" id="topbar-title">Triage Queue</span>
+      <span class="run-info">build #142 · 07 May 2026</span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn sm" onclick="exportCSV()">↓ Export</button>
+      <button class="btn primary sm" onclick="runPipeline()">▶ Re-scan</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════ TRIAGE PAGE ══════════ -->
+    <div class="page active" id="page-triage">
+
+      <!-- Summary cards -->
+      <div class="summary-bar" id="summary-bar">
+        <div class="scard active-filter" data-filter="all" onclick="filterSev('all',this)">
+          <div class="scard-icon">📋</div>
+          <div><div class="scard-label">Total</div><div class="scard-val info" id="cnt-all">12</div><div class="scard-sub">findings</div></div>
+        </div>
+        <div class="scard" data-filter="C" onclick="filterSev('C',this)">
+          <div class="scard-icon">🔴</div>
+          <div><div class="scard-label">Critical</div><div class="scard-val c" id="cnt-c">2</div><div class="scard-sub">CVSS 9–10</div></div>
+        </div>
+        <div class="scard" data-filter="H" onclick="filterSev('H',this)">
+          <div class="scard-icon">🟠</div>
+          <div><div class="scard-label">High</div><div class="scard-val h" id="cnt-h">4</div><div class="scard-sub">CVSS 7–8.9</div></div>
+        </div>
+        <div class="scard" data-filter="M" onclick="filterSev('M',this)">
+          <div class="scard-icon">🟡</div>
+          <div><div class="scard-label">Medium</div><div class="scard-val m" id="cnt-m">4</div><div class="scard-sub">CVSS 4–6.9</div></div>
+        </div>
+        <div class="scard" data-filter="L" onclick="filterSev('L',this)">
+          <div class="scard-icon">🔵</div>
+          <div><div class="scard-label">Low / Info</div><div class="scard-val l" id="cnt-l">2</div><div class="scard-sub">CVSS &lt; 4</div></div>
+        </div>
+        <div class="scard" data-filter="new" onclick="filterSev('new',this)" style="margin-left:auto">
+          <div class="scard-icon">🆕</div>
+          <div><div class="scard-label">New</div><div class="scard-val c" id="cnt-new">5</div><div class="scard-sub">unreviewed</div></div>
+        </div>
+        <div class="scard" data-filter="fixed" onclick="filterSev('fixed',this)">
+          <div class="scard-icon">✅</div>
+          <div><div class="scard-label">Fixed</div><div class="scard-val ok" id="cnt-fixed">4</div><div class="scard-sub">resolved</div></div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="triage-toolbar">
+        <div class="search-box">
+          <span style="color:var(--muted)">🔎</span>
+          <input type="text" id="search-input" placeholder="Search findings, CVE, file…" oninput="renderTable()"/>
+        </div>
+        <div class="filter-sep"></div>
+        <div class="filter-chip active" data-tool="all" onclick="filterTool('all',this)">All Tools</div>
+        <div class="filter-chip" data-tool="OWASP" onclick="filterTool('OWASP',this)">OWASP</div>
+        <div class="filter-chip" data-tool="SpotBugs" onclick="filterTool('SpotBugs',this)">SpotBugs</div>
+        <div class="filter-chip" data-tool="CodeQL" onclick="filterTool('CodeQL',this)">CodeQL</div>
+        <div class="filter-chip" data-tool="PMD" onclick="filterTool('PMD',this)">PMD</div>
+        <div class="filter-chip" data-tool="SonarQube" onclick="filterTool('SonarQube',this)">SonarQube</div>
+        <div class="filter-sep"></div>
+        <select class="sel" id="status-filter" onchange="renderTable()">
+          <option value="all">All Statuses</option>
+          <option value="new">New</option>
+          <option value="in-review">In Review</option>
+          <option value="in-progress">In Progress</option>
+          <option value="fixed">Fixed</option>
+          <option value="accepted">Accepted Risk</option>
+          <option value="false-positive">False Positive</option>
+        </select>
+        <div class="bulk-actions" id="bulk-bar" style="display:none">
+          <span id="bulk-count">0 selected</span>
+          <button class="btn sm" onclick="bulkStatus('in-review')">→ In Review</button>
+          <button class="btn sm" onclick="bulkStatus('accepted')">Accept Risk</button>
+          <button class="btn sm" onclick="bulkStatus('false-positive')">False Positive</button>
+          <button class="btn sm" style="color:var(--L-t)" onclick="bulkStatus('fixed')">✓ Mark Fixed</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="triage-table-wrap">
+        <table class="triage">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" class="cb" id="check-all" onchange="toggleAll(this)"/></th>
+              <th onclick="sortBy('sev')">Severity</th>
+              <th onclick="sortBy('title')">Finding</th>
+              <th onclick="sortBy('tool')">Tool</th>
+              <th onclick="sortBy('cvss')">Score</th>
+              <th onclick="sortBy('status')">Status</th>
+              <th>Assignee</th>
+              <th>Fix Version</th>
+              <th style="width:120px"></th>
+            </tr>
+          </thead>
+          <tbody id="triage-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════ DASHBOARD PAGE ══════════ -->
+    <div class="page" id="page-dashboard">
+      <div class="inner-scroll">
+        <div class="cards-row grid-4">
+          <div class="card"><div class="cat pass"></div><div class="stat-card"><div class="stat-label">Coverage</div><div class="stat-val pass">87%</div><div class="stat-sub">Threshold: 80%</div></div></div>
+          <div class="card"><div class="cat fail"></div><div class="stat-card"><div class="stat-label">Open CVEs</div><div class="stat-val fail">6</div><div class="stat-sub">CVSS ≥ 4</div></div></div>
+          <div class="card"><div class="cat warn"></div><div class="stat-card"><div class="stat-label">Open Findings</div><div class="stat-val warn">8</div><div class="stat-sub">across all tools</div></div></div>
+          <div class="card"><div class="cat pass"></div><div class="stat-card"><div class="stat-label">Security Rating</div><div class="stat-val pass">A</div><div class="stat-sub">SonarQube</div></div></div>
+        </div>
+        <div class="cards-row grid-2">
+          <div class="card">
+            <div class="card-head"><span>🛡️ Gate Status</span><span style="color:var(--M-t);font-size:.75rem">3 warnings</span></div>
+            <ul class="gate-list">
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Build &amp; Tests</span><span class="gate-res pass">Passed · 5 tests</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">JaCoCo Coverage</span><span class="gate-res pass">87%</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Checkstyle / PMD</span><span class="gate-res pass">0 violations</span></li>
+              <li class="gate-row"><span class="gdot warn"></span><span class="gate-name">SpotBugs</span><span class="gate-res warn">3 issues in triage</span></li>
+              <li class="gate-row"><span class="gdot warn"></span><span class="gate-name">OWASP Dependency Check</span><span class="gate-res warn">2 CVEs (CVSS ≥ 7)</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Trivy Container</span><span class="gate-res pass">Clean</span></li>
+              <li class="gate-row"><span class="gdot warn"></span><span class="gate-name">SonarQube Gate</span><span class="gate-res warn">3 in triage</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">CodeQL SAST</span><span class="gate-res pass">0 new alerts</span></li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-head">📉 Coverage Trend</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ VULN SCAN PAGE ══════════ -->
+    <div class="page" id="page-vulnscan">
+      <div class="inner-scroll">
+        <div class="cards-row grid-4">
+          <div class="card"><div class="cat fail"></div><div class="stat-card"><div class="stat-label">Critical</div><div class="stat-val fail">1</div><div class="stat-sub">CVSS 9–10</div></div></div>
+          <div class="card"><div class="cat warn"></div><div class="stat-card"><div class="stat-label">High</div><div class="stat-val warn">1</div><div class="stat-sub">CVSS 7–8.9</div></div></div>
+          <div class="card"><div class="cat blue"></div><div class="stat-card"><div class="stat-label">Medium</div><div class="stat-val blue">3</div><div class="stat-sub">CVSS 4–6.9</div></div></div>
+          <div class="card"><div class="cat pass"></div><div class="stat-card"><div class="stat-label">Suppressed</div><div class="stat-val pass">0</div><div class="stat-sub">reviewed</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head">🔍 OWASP Dependency Check · Run #142</div>
+          <table class="triage" style="font-size:.79rem">
+            <thead><tr><th>CVE</th><th>Dependency</th><th>Version</th><th>CVSS</th><th>Severity</th><th>Fix</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="td-pad" style="font-family:monospace;color:#79c0ff">CVE-2023-34462</td><td class="td-pad">netty-handler</td><td class="td-pad">4.1.86</td><td class="td-pad" style="color:var(--C-t);font-weight:700">9.8</td><td class="td-pad"><span class="sev C">CRITICAL</span></td><td class="td-pad" style="color:var(--L-t)">4.1.94.Final</td><td class="td-pad"><span class="status new">🆕 New</span></td></tr>
+              <tr><td class="td-pad" style="font-family:monospace;color:#79c0ff">CVE-2023-44487</td><td class="td-pad">tomcat-embed</td><td class="td-pad">10.1.4</td><td class="td-pad" style="color:var(--H-t);font-weight:700">8.1</td><td class="td-pad"><span class="sev H">HIGH</span></td><td class="td-pad" style="color:var(--L-t)">10.1.14</td><td class="td-pad"><span class="status in-review">🔵 In Review</span></td></tr>
+              <tr><td class="td-pad" style="font-family:monospace;color:#79c0ff">CVE-2022-45688</td><td class="td-pad">json-java</td><td class="td-pad">20220924</td><td class="td-pad" style="color:var(--M-t);font-weight:700">5.9</td><td class="td-pad"><span class="sev M">MEDIUM</span></td><td class="td-pad" style="color:var(--L-t)">20230227</td><td class="td-pad"><span class="status in-progress">🟡 In Progress</span></td></tr>
+              <tr><td class="td-pad" style="font-family:monospace;color:#79c0ff">CVE-2022-42003</td><td class="td-pad">jackson-databind</td><td class="td-pad">2.13.4</td><td class="td-pad" style="color:var(--M-t);font-weight:700">4.8</td><td class="td-pad"><span class="sev M">MEDIUM</span></td><td class="td-pad" style="color:var(--L-t)">2.16.1</td><td class="td-pad"><span class="status fixed">✅ Fixed</span></td></tr>
+              <tr><td class="td-pad" style="font-family:monospace;color:#79c0ff">CVE-2021-42550</td><td class="td-pad">logback-core</td><td class="td-pad">1.2.8</td><td class="td-pad" style="color:var(--M-t);font-weight:700">4.2</td><td class="td-pad"><span class="sev M">MEDIUM</span></td><td class="td-pad" style="color:var(--L-t)">1.4.14</td><td class="td-pad"><span class="status fixed">✅ Fixed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SAST PAGE ══════════ -->
+    <div class="page" id="page-sast">
+      <div class="inner-scroll">
+        <div class="cards-row grid-3">
+          <div class="card"><div class="cat fail"></div><div class="stat-card"><div class="stat-label">CodeQL Alerts</div><div class="stat-val fail">3</div><div class="stat-sub">security-extended</div></div></div>
+          <div class="card"><div class="cat warn"></div><div class="stat-card"><div class="stat-label">SpotBugs</div><div class="stat-val warn">3</div><div class="stat-sub">with find-sec-bugs</div></div></div>
+          <div class="card"><div class="cat pass"></div><div class="stat-card"><div class="stat-label">SonarQube Hotspots</div><div class="stat-val pass">0</div><div class="stat-sub">all reviewed</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head">🧬 SAST Findings</div>
+          <table class="triage" style="font-size:.79rem">
+            <thead><tr><th>Rule</th><th>File / Location</th><th>Tool</th><th>Severity</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="td-pad">SQL Injection risk</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">UserRepository.java:42</td><td class="td-pad"><span class="tool">SpotBugs</span></td><td class="td-pad"><span class="sev H">HIGH</span></td><td class="td-pad"><span class="status new">🆕 New</span></td></tr>
+              <tr><td class="td-pad">Hardcoded credential</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">AuthConfig.java:17</td><td class="td-pad"><span class="tool">CodeQL</span></td><td class="td-pad"><span class="sev C">CRITICAL</span></td><td class="td-pad"><span class="status in-review">🔵 In Review</span></td></tr>
+              <tr><td class="td-pad">Weak cipher (DES)</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">CryptoUtil.java:89</td><td class="td-pad"><span class="tool">SpotBugs</span></td><td class="td-pad"><span class="sev H">HIGH</span></td><td class="td-pad"><span class="status in-progress">🟡 In Progress</span></td></tr>
+              <tr><td class="td-pad">XSS — output not escaped</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">TemplateRenderer.java:61</td><td class="td-pad"><span class="tool">CodeQL</span></td><td class="td-pad"><span class="sev H">HIGH</span></td><td class="td-pad"><span class="status new">🆕 New</span></td></tr>
+              <tr><td class="td-pad">Path traversal</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">FileService.java:103</td><td class="td-pad"><span class="tool">CodeQL</span></td><td class="td-pad"><span class="sev H">HIGH</span></td><td class="td-pad"><span class="status fixed">✅ Fixed</span></td></tr>
+              <tr><td class="td-pad">Insecure random (Math.random)</td><td class="td-pad" style="font-family:monospace;font-size:.72rem">TokenService.java:28</td><td class="td-pad"><span class="tool">SpotBugs</span></td><td class="td-pad"><span class="sev M">MEDIUM</span></td><td class="td-pad"><span class="status fixed">✅ Fixed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ CONTAINER PAGE ══════════ -->
+    <div class="page" id="page-container">
+      <div class="inner-scroll">
+        <div class="card"><div class="card-head">🐳 Trivy — java-secure-pipeline:sha-a1b2c3d</div>
+          <div style="padding:40px;text-align:center;color:var(--muted)"><div style="font-size:3rem;margin-bottom:10px">✅</div>No CRITICAL or HIGH vulnerabilities.<br/><span style="font-size:.73rem">Base: eclipse-temurin:17-jre-alpine · Scanned: OS, JRE, JARs</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SONARQUBE PAGE ══════════ -->
+    <div class="page" id="page-sonar">
+      <div class="inner-scroll">
+        <div class="cards-row grid-2">
+          <div class="card">
+            <div class="card-head">📈 Metrics</div>
+            <div class="card-body">
+              <div class="bar-metric"><div class="bm-label">Line Coverage</div><div class="bm-track"><div class="bm-fill green" style="width:0" data-w="87%"></div></div><div class="bm-val" style="color:var(--L-t)">87%</div></div>
+              <div class="bar-metric"><div class="bm-label">Branch Coverage</div><div class="bm-track"><div class="bm-fill green" style="width:0" data-w="81%"></div></div><div class="bm-val" style="color:var(--L-t)">81%</div></div>
+              <div class="bar-metric"><div class="bm-label">Duplication</div><div class="bm-track"><div class="bm-fill green" style="width:0" data-w="1.2%"></div></div><div class="bm-val" style="color:var(--L-t)">1.2%</div></div>
+              <div class="bar-metric"><div class="bm-label">Tech Debt</div><div class="bm-track"><div class="bm-fill blue" style="width:0" data-w="8%"></div></div><div class="bm-val">8m</div></div>
+              <div class="bar-metric"><div class="bm-label">Code Smells</div><div class="bm-track"><div class="bm-fill yellow" style="width:0" data-w="5%"></div></div><div class="bm-val" style="color:var(--M-t)">2</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">⚖️ Enterprise Gate Rules</div>
+            <ul class="gate-list">
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Coverage ≥ 80%</span><span class="gate-res pass">87% ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Duplication ≤ 3%</span><span class="gate-res pass">1.2% ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Security Rating = A</span><span class="gate-res pass">A ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Reliability Rating = A</span><span class="gate-res pass">A ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Maintainability = A</span><span class="gate-res pass">A ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">New Critical Issues = 0</span><span class="gate-res pass">0 ✓</span></li>
+              <li class="gate-row"><span class="gdot pass"></span><span class="gate-name">Hotspots Reviewed 100%</span><span class="gate-res pass">100% ✓</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ PIPELINE PAGE ══════════ -->
+    <div class="page" id="page-pipeline">
+      <div class="inner-scroll">
+        <div class="cards-row grid-2">
+          <div class="card">
+            <div class="card-head">⚡ Run #142 · 4m 37s</div>
+            <div style="padding:16px;display:flex;flex-direction:column;gap:0">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="width:24px;height:24px;border-radius:50%;background:#23863622;border:1.5px solid #238636;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--L-t)">✓</div><div><div style="font-size:.8rem;font-weight:600">Build &amp; Unit Tests</div><div style="font-size:.7rem;color:var(--muted)">42s · 5 tests passed</div></div></div>
+              <div style="width:2px;height:10px;background:var(--border);margin-left:11px"></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="width:24px;height:24px;border-radius:50%;background:#23863622;border:1.5px solid #238636;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--L-t)">✓</div><div><div style="font-size:.8rem;font-weight:600">Code Quality Gate</div><div style="font-size:.7rem;color:var(--muted)">58s · Checkstyle, PMD clean</div></div></div>
+              <div style="width:2px;height:10px;background:var(--border);margin-left:11px"></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="width:24px;height:24px;border-radius:50%;background:#9e6a0322;border:1.5px solid #9e6a03;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--M-t)">!</div><div><div style="font-size:.8rem;font-weight:600">OWASP Dependency Check</div><div style="font-size:.7rem;color:var(--M-t)">1m 12s · 2 CVEs in triage</div></div></div>
+              <div style="width:2px;height:10px;background:var(--border);margin-left:11px"></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="width:24px;height:24px;border-radius:50%;background:#23863622;border:1.5px solid #238636;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--L-t)">✓</div><div><div style="font-size:.8rem;font-weight:600">Trivy Container Scan</div><div style="font-size:.7rem;color:var(--muted)">34s · Clean</div></div></div>
+              <div style="width:2px;height:10px;background:var(--border);margin-left:11px"></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="width:24px;height:24px;border-radius:50%;background:#9e6a0322;border:1.5px solid #9e6a03;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:var(--M-t)">!</div><div><div style="font-size:.8rem;font-weight:600">SonarQube + SpotBugs + CodeQL</div><div style="font-size:.7rem;color:var(--M-t)">48s · 6 findings in triage</div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">📊 Run History</div>
+            <div class="card-body"><div class="chart-wrap"><canvas id="pipelineChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ══ DETAIL DRAWER ══ -->
+<div id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="drawer-title" id="drawer-title">Finding Detail</span>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+  <div class="drawer-foot">
+    <select class="sel" id="drawer-status-sel" onchange="drawerStatusChange()">
+      <option value="new">🆕 New</option>
+      <option value="in-review">🔵 In Review</option>
+      <option value="in-progress">🟡 In Progress</option>
+      <option value="fixed">✅ Fixed</option>
+      <option value="accepted">⚪ Accepted Risk</option>
+      <option value="false-positive">🚫 False Positive</option>
+    </select>
+    <button class="btn" style="flex:1" onclick="saveNote()">Save Note</button>
+    <button class="btn primary" onclick="closeDrawer()">Done</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const AVATARS = {
+  'Alice S.': {color:'#388bfd',bg:'#1f6feb22',init:'AS'},
+  'Bob J.'  : {color:'#3fb950',bg:'#23863622',init:'BJ'},
+  'Carol M.': {color:'#e3b341',bg:'#9e6a0322',init:'CM'},
+  'Dave K.' : {color:'#f85149',bg:'#da363322',init:'DK'},
+  'Unassigned': {color:'#6e7681',bg:'#21262d',init:'?'},
+};
+const TEAM = ['Unassigned','Alice S.','Bob J.','Carol M.','Dave K.'];
+
+const SEV_ORDER = {C:0,H:1,M:2,L:3,I:4};
+let findings = [
+  {id:'F-001',sev:'C',title:'Hardcoded Credential in AuthConfig',loc:'AuthConfig.java:17',tool:'CodeQL',cvss:9.8,status:'new',     assignee:'Unassigned',fix:'Remove & rotate credential; use Vault/SSM',desc:'A plaintext password found in source code. Exposed via version control.',note:''},
+  {id:'F-002',sev:'C',title:'CVE-2023-34462 — Netty SniHandler OOM',loc:'netty-handler:4.1.86',tool:'OWASP',cvss:9.8,status:'new',assignee:'Alice S.',   fix:'Upgrade to 4.1.94.Final',desc:'Crafted ClientHello causes out-of-memory in SniHandler. Remote DoS.',note:''},
+  {id:'F-003',sev:'H',title:'SQL Injection — UserRepository#findByEmail',loc:'UserRepository.java:42',tool:'SpotBugs',cvss:8.2,status:'in-review',assignee:'Bob J.',fix:'Use parameterised PreparedStatement',desc:'User-controlled input concatenated into SQL string. OWASP A03:2021.',note:'Confirmed with Bob — fix in PR #88'},
+  {id:'F-004',sev:'H',title:'CVE-2023-44487 — HTTP/2 Rapid Reset (Tomcat)',loc:'tomcat-embed:10.1.4',tool:'OWASP',cvss:8.1,status:'in-review',assignee:'Carol M.',fix:'Upgrade to 10.1.14',desc:'HTTP/2 Rapid Reset attack enables DoS. CVSSv3: 8.1.',note:''},
+  {id:'F-005',sev:'H',title:'XSS — Unescaped Output in TemplateRenderer',loc:'TemplateRenderer.java:61',tool:'CodeQL',cvss:7.4,status:'new',assignee:'Unassigned',fix:'Escape output with OWASP Java Encoder',desc:'User input rendered without HTML encoding. OWASP A03:2021.',note:''},
+  {id:'F-006',sev:'H',title:'Weak Cipher — DES in CryptoUtil',loc:'CryptoUtil.java:89',tool:'SpotBugs',cvss:7.1,status:'in-progress',assignee:'Alice S.',fix:'Replace DES with AES-256-GCM',desc:'DES is broken. Key space is 56-bit, brute-forceable in hours.',note:'Replacing with AES-GCM, target PR #91'},
+  {id:'F-007',sev:'M',title:'CVE-2022-45688 — JSON Stack Overflow',loc:'json-java:20220924',tool:'OWASP',cvss:5.9,status:'in-progress',assignee:'Dave K.',fix:'Upgrade to 20230227',desc:'Stack overflow via deeply nested JSON. Denial of service.',note:''},
+  {id:'F-008',sev:'M',title:'Missing Input Validation — PaymentController',loc:'PaymentController.java:88',tool:'SonarQube',cvss:5.4,status:'new',assignee:'Unassigned',fix:'Add @Valid + Jakarta Bean Validation',desc:'Amount field accepts negative values with no server-side check.',note:''},
+  {id:'F-009',sev:'M',title:'Sensitive Data in Exception Message',loc:'OrderService.java:134',tool:'SonarQube',cvss:4.7,status:'new',assignee:'Unassigned',fix:'Remove PII from exception messages; use correlation IDs',desc:'Exception message contains account number and card suffix.',note:''},
+  {id:'F-010',sev:'M',title:'CVE-2022-42003 — Jackson Deserialization',loc:'jackson-databind:2.13.4',tool:'OWASP',cvss:4.8,status:'fixed',assignee:'Bob J.',fix:'Upgraded to 2.16.1',desc:'DoS via crafted input exploiting recursive deserialization.',note:'Fixed in PR #74, deployed to staging.'},
+  {id:'F-011',sev:'L',title:'CVE-2021-42550 — Logback JNDI Lookup',loc:'logback-core:1.2.8',tool:'OWASP',cvss:3.9,status:'fixed',assignee:'Carol M.',fix:'Upgraded to 1.4.14',desc:'JNDI lookup via malicious config. Low exploitability in cloud.',note:''},
+  {id:'F-012',sev:'L',title:'Cyclomatic Complexity > 10',loc:'ReportService.java:202',tool:'PMD',cvss:null,status:'accepted',assignee:'Alice S.',fix:'Refactor into smaller methods',desc:'Method complexity of 14 makes testing and maintenance harder.',note:'Accepted — legacy code, scheduled for Q3 refactor.'},
+];
+
+// State
+let sevFilter='all', toolFilter='all', sortKey='sev', sortAsc=true;
+let selectedIds = new Set();
+let openFindingId = null;
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+const PAGE_TITLES = {triage:'Triage Queue',dashboard:'Dashboard',vulnscan:'Dependency CVEs',sast:'SAST / CodeQL',container:'Container Scan',sonar:'SonarQube',pipeline:'Pipeline'};
+function nav(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[id]||id;
+  if(id==='sonar') setTimeout(animateBars,100);
+}
+
+// ═══════════════════════════════════════════════
+// TRIAGE TABLE
+// ═══════════════════════════════════════════════
+function filterSev(f, el){
+  sevFilter = f;
+  document.querySelectorAll('[data-filter]').forEach(c=>c.classList.remove('active-filter'));
+  el.classList.add('active-filter');
+  renderTable();
+}
+function filterTool(f, el){
+  toolFilter = f;
+  document.querySelectorAll('[data-tool]').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+function sortBy(key){
+  if(sortKey===key) sortAsc=!sortAsc; else{sortKey=key;sortAsc=true;}
+  document.querySelectorAll('table.triage th').forEach(th=>th.classList.remove('sort-asc','sort-desc'));
+  renderTable();
+}
+
+function getFiltered(){
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const sf = document.getElementById('status-filter').value;
+  return findings.filter(f=>{
+    if(sevFilter==='new'  && f.status!=='new')   return false;
+    if(sevFilter==='fixed'&& f.status!=='fixed') return false;
+    if(sevFilter!=='all' && sevFilter!=='new' && sevFilter!=='fixed' && f.sev!==sevFilter) return false;
+    if(toolFilter!=='all' && f.tool!==toolFilter) return false;
+    if(sf!=='all' && f.status!==sf) return false;
+    if(q && ![f.id,f.title,f.loc,f.tool,f.desc].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=>{
+    let va,vb;
+    if(sortKey==='sev'){va=SEV_ORDER[a.sev]??9;vb=SEV_ORDER[b.sev]??9;}
+    else if(sortKey==='cvss'){va=a.cvss??-1;vb=b.cvss??-1;sortAsc=false;}
+    else{va=a[sortKey]??'';vb=b[sortKey]??'';}
+    if(va<vb)return sortAsc?-1:1;
+    if(va>vb)return sortAsc?1:-1;
+    return 0;
+  });
+}
+
+function renderTable(){
+  const rows = getFiltered();
+  const tbody = document.getElementById('triage-body');
+  tbody.innerHTML = rows.map(f=>{
+    const av = AVATARS[f.assignee]||AVATARS['Unassigned'];
+    const dismissed = f.status==='false-positive'||f.status==='accepted';
+    return `<tr class="${selectedIds.has(f.id)?'selected':''} ${dismissed?'dismissed':''}" id="row-${f.id}">
+      <td class="td-pad"><input type="checkbox" class="cb" ${selectedIds.has(f.id)?'checked':''} onchange="toggleRow('${f.id}',this)"/></td>
+      <td class="td-pad"><span class="sev ${f.sev}">${f.sev==='C'?'CRITICAL':f.sev==='H'?'HIGH':f.sev==='M'?'MEDIUM':f.sev==='L'?'LOW':'INFO'}</span></td>
+      <td class="td-pad" style="max-width:320px;cursor:pointer" onclick="openDrawer('${f.id}')">
+        <div class="find-title">${f.title}</div>
+        <div class="find-loc">${f.loc}</div>
+      </td>
+      <td class="td-pad"><span class="tool">${f.tool}</span></td>
+      <td class="td-pad"><span class="cvss ${f.sev.toLowerCase()}">${f.cvss!=null?f.cvss:'—'}</span></td>
+      <td class="td-pad">
+        <div class="dropdown">
+          <span class="status ${f.status}" onclick="toggleStatusDD('${f.id}',event)">${statusLabel(f.status)}</span>
+          <div class="dd-menu" id="dd-${f.id}">
+            ${['new','in-review','in-progress','fixed','accepted','false-positive'].map(s=>`<div class="dd-item" onclick="setStatus('${f.id}','${s}',event)"><span class="status ${s}" style="cursor:default;pointer-events:none">${statusLabel(s)}</span></div>`).join('')}
+          </div>
+        </div>
+      </td>
+      <td class="td-pad">
+        <span class="assignee" onclick="cycleAssignee('${f.id}')">
+          <span class="avatar" style="background:${av.bg};color:${av.color}">${av.init}</span>
+          ${f.assignee}
+        </span>
+      </td>
+      <td class="td-pad" style="font-size:.73rem;color:var(--L-t)">${f.fix?f.fix.split(';')[0].split(' ').slice(0,4).join(' ')+'…':'—'}</td>
+      <td class="td-pad">
+        <div class="row-actions">
+          <button class="ia" onclick="openDrawer('${f.id}')">Detail</button>
+          <button class="ia fix" onclick="quickFix('${f.id}')">✓ Fix</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  updateCounts();
+  updateBulkBar();
+}
+
+function statusLabel(s){
+  const MAP={new:'🆕 New','in-review':'🔵 In Review','in-progress':'🟡 In Progress',fixed:'✅ Fixed',accepted:'⚪ Accepted','false-positive':'🚫 False Positive'};
+  return MAP[s]||s;
+}
+
+function toggleStatusDD(id, e){
+  e.stopPropagation();
+  document.querySelectorAll('.dd-menu').forEach(d=>{if(d.id!=='dd-'+id)d.classList.remove('open')});
+  document.getElementById('dd-'+id).classList.toggle('open');
+}
+function setStatus(id, status, e){
+  e.stopPropagation();
+  const f = findings.find(x=>x.id===id);
+  if(f){f.status=status;}
+  document.getElementById('dd-'+id).classList.remove('open');
+  renderTable();
+  toast(`${id} → ${statusLabel(status)}`);
+}
+document.addEventListener('click',()=>document.querySelectorAll('.dd-menu').forEach(d=>d.classList.remove('open')));
+
+function toggleRow(id, cb){
+  if(cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+  const row = document.getElementById('row-'+id);
+  if(row) row.classList.toggle('selected', cb.checked);
+  updateBulkBar();
+}
+function toggleAll(cb){
+  const rows = getFiltered();
+  rows.forEach(f=>{ if(cb.checked) selectedIds.add(f.id); else selectedIds.delete(f.id); });
+  renderTable();
+}
+function updateBulkBar(){
+  const bar = document.getElementById('bulk-bar');
+  if(selectedIds.size>0){
+    bar.style.display='flex';
+    document.getElementById('bulk-count').textContent=`${selectedIds.size} selected`;
+  } else bar.style.display='none';
+}
+function bulkStatus(s){
+  selectedIds.forEach(id=>{const f=findings.find(x=>x.id===id);if(f)f.status=s;});
+  toast(`${selectedIds.size} findings → ${statusLabel(s)}`);
+  selectedIds.clear();
+  renderTable();
+}
+
+function cycleAssignee(id){
+  const f = findings.find(x=>x.id===id);
+  if(!f)return;
+  const idx=(TEAM.indexOf(f.assignee)+1)%TEAM.length;
+  f.assignee=TEAM[idx];
+  renderTable();
+  toast(`${f.id} assigned to ${f.assignee}`);
+}
+
+function quickFix(id){
+  const f = findings.find(x=>x.id===id);
+  if(f){f.status='fixed';renderTable();toast(`${id} marked as Fixed`);}
+}
+
+function updateCounts(){
+  document.getElementById('cnt-all').textContent=findings.length;
+  document.getElementById('cnt-c').textContent=findings.filter(f=>f.sev==='C').length;
+  document.getElementById('cnt-h').textContent=findings.filter(f=>f.sev==='H').length;
+  document.getElementById('cnt-m').textContent=findings.filter(f=>f.sev==='M').length;
+  document.getElementById('cnt-l').textContent=findings.filter(f=>f.sev==='L'||f.sev==='I').length;
+  document.getElementById('cnt-new').textContent=findings.filter(f=>f.status==='new').length;
+  document.getElementById('cnt-fixed').textContent=findings.filter(f=>f.status==='fixed').length;
+}
+
+// ═══════════════════════════════════════════════
+// DETAIL DRAWER
+// ═══════════════════════════════════════════════
+function openDrawer(id){
+  openFindingId = id;
+  const f = findings.find(x=>x.id===id);
+  if(!f)return;
+  document.getElementById('drawer-title').textContent = f.id+' · '+f.title.slice(0,40);
+  document.getElementById('drawer-status-sel').value = f.status;
+  const av = AVATARS[f.assignee]||AVATARS['Unassigned'];
+  document.getElementById('drawer-body').innerHTML = `
+    <div class="drawer-section">
+      <div class="drawer-section-title">Finding</div>
+      <div class="drawer-row"><label>Severity</label><div class="val"><span class="sev ${f.sev}">${f.sev==='C'?'CRITICAL':f.sev==='H'?'HIGH':f.sev==='M'?'MEDIUM':f.sev==='L'?'LOW':'INFO'}</span></div></div>
+      <div class="drawer-row"><label>CVSS Score</label><div class="val cvss ${f.sev.toLowerCase()}">${f.cvss??'—'}</div></div>
+      <div class="drawer-row"><label>Tool</label><div class="val"><span class="tool">${f.tool}</span></div></div>
+      <div class="drawer-row"><label>Location</label><div class="val" style="font-family:monospace;font-size:.72rem;color:#79c0ff">${f.loc}</div></div>
+      <div class="drawer-row"><label>Assignee</label><div class="val"><span class="avatar" style="background:${av.bg};color:${av.color};display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:.62rem;font-weight:700">${av.init}</span> ${f.assignee}</div></div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Description</div>
+      <p style="font-size:.78rem;line-height:1.6;color:var(--muted)">${f.desc}</p>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Recommended Fix</div>
+      <div class="code-block">${f.fix}</div>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Triage Note</div>
+      <textarea class="note-input" id="drawer-note" placeholder="Add a note — justification, ticket ref, suppression reason…">${f.note}</textarea>
+    </div>
+    <div class="drawer-section">
+      <div class="drawer-section-title">Assign To</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${TEAM.map(t=>{const a=AVATARS[t]||AVATARS['Unassigned'];return`<button class="btn sm ${f.assignee===t?'primary':''}" onclick="assignFrom('${t}')" style="gap:5px"><span style="width:16px;height:16px;border-radius:50%;background:${a.bg};color:${a.color};display:inline-flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:700">${a.init}</span>${t}</button>`}).join('')}
+      </div>
+    </div>
+  `;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  openFindingId=null;
+}
+function drawerStatusChange(){
+  if(!openFindingId)return;
+  const s=document.getElementById('drawer-status-sel').value;
+  const f=findings.find(x=>x.id===openFindingId);
+  if(f){f.status=s;renderTable();toast(`${f.id} → ${statusLabel(s)}`);}
+}
+function saveNote(){
+  if(!openFindingId)return;
+  const f=findings.find(x=>x.id===openFindingId);
+  if(f){f.note=document.getElementById('drawer-note').value;toast('Note saved');}
+}
+function assignFrom(name){
+  if(!openFindingId)return;
+  const f=findings.find(x=>x.id===openFindingId);
+  if(f){f.assignee=name;renderTable();openDrawer(openFindingId);}
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════
+function exportCSV(){
+  const rows=[['ID','Severity','Title','Location','Tool','CVSS','Status','Assignee']];
+  findings.forEach(f=>rows.push([f.id,f.sev,f.title,f.loc,f.tool,f.cvss??'',f.status,f.assignee]));
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='triage-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('Exported triage-'+new Date().toISOString().slice(0,10)+'.csv');
+}
+function runPipeline(){toast('▶ Re-scan triggered · run #143 queued');}
+
+// ═══════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════
+(function trendChart(){
+  const ctx=document.getElementById('trendChart').getContext('2d');
+  new Chart(ctx,{type:'line',data:{labels:['#133','#134','#135','#136','#137','#138','#139','#140','#141','#142'],datasets:[{label:'Coverage %',data:[79,80,81,83,82,84,84,85,84,87],borderColor:'#3fb950',backgroundColor:'#3fb95015',tension:.3,yAxisID:'y',pointRadius:3,pointBackgroundColor:'#3fb950'},{label:'Open Findings',data:[15,13,14,11,12,10,9,11,10,8],borderColor:'#f85149',backgroundColor:'#f8514910',tension:.3,yAxisID:'y2',pointRadius:3,pointBackgroundColor:'#f85149'}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:'#8b949e',font:{size:11}}}},scales:{x:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'#30363d44'}},y:{ticks:{color:'#8b949e',font:{size:10},callback:v=>v+'%'},grid:{color:'#30363d44'},min:75,max:100},y2:{position:'right',ticks:{color:'#f85149',font:{size:10}},grid:{display:false}}}}});
+})();
+
+(function pipelineChart(){
+  const ctx=document.getElementById('pipelineChart').getContext('2d');
+  new Chart(ctx,{type:'bar',data:{labels:['#138','#139','#140','#141','#142'],datasets:[{label:'Duration (s)',data:[238,262,262,312,277],backgroundColor:['#1f6feb66','#23863666','#23863666','#da363366','#e3b34166'],borderColor:['#1f6feb','#238636','#238636','#da3633','#e3b341'],borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b949e',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#8b949e',font:{size:10},callback:v=>Math.floor(v/60)+'m'+v%60+'s'},grid:{color:'#30363d44'}}}}});
+})();
+
+function animateBars(){
+  document.querySelectorAll('.bm-fill').forEach(b=>{const w=b.getAttribute('data-w');b.style.width='0';setTimeout(()=>b.style.width=w,80);});
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+let toastTimer;
+function toast(msg){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeDrawer();
+});
+
+// Init
+renderTable();
+</script>
+</body>
+</html>

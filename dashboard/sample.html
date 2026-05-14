@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureOps — Vulnerability & Incident Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f4f5f7;--surface:#ffffff;--border:#e2e8f0;--text:#1a202c;--muted:#718096;
+  --accent:#2563eb;--accent-light:#eff6ff;
+  --critical:#dc2626;--critical-bg:#fef2f2;
+  --high:#ea580c;--high-bg:#fff7ed;
+  --medium:#d97706;--medium-bg:#fffbeb;
+  --low:#16a34a;--low-bg:#f0fdf4;
+  --sidebar-w:230px;--radius:8px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);background:#0f172a;display:flex;flex-direction:column;flex-shrink:0;height:100vh;overflow-y:auto}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid #1e293b}
+.sidebar-brand .logo{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.sidebar-brand .logo span{color:#60a5fa}
+.sidebar-brand .sub{font-size:11px;color:#64748b;margin-top:2px}
+.nav-section{padding:16px 0 4px}
+.nav-label{font-size:10px;font-weight:600;color:#475569;letter-spacing:.8px;padding:0 18px 6px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 18px;cursor:pointer;color:#94a3b8;font-size:13px;font-weight:500;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{color:#e2e8f0;background:#1e293b}
+.nav-item.active{color:#fff;background:#1e293b;border-left-color:#2563eb}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.badge-count{margin-left:auto;background:#dc2626;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 6px;min-width:18px;text-align:center}
+.badge-count.orange{background:#ea580c}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:600;flex:1}
+.topbar-sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#1d4ed8}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn svg{width:14px;height:14px}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* Cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.critical::before{background:var(--critical)}
+.kpi.high::before{background:var(--high)}
+.kpi.medium::before{background:var(--medium)}
+.kpi.good::before{background:var(--low)}
+.kpi-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.kpi-value{font-size:32px;font-weight:700;margin:6px 0 2px;line-height:1}
+.kpi-value.red{color:var(--critical)}
+.kpi-value.orange{color:var(--high)}
+.kpi-value.amber{color:var(--medium)}
+.kpi-value.green{color:var(--low)}
+.kpi-delta{font-size:12px;color:var(--muted)}
+.kpi-delta .up{color:var(--critical);font-weight:600}
+.kpi-delta .dn{color:var(--low);font-weight:600}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.grid-3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:20px}
+
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+.mono{font-family:monospace;font-size:12px}
+
+/* Badges */
+.sev{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.sev.C{background:var(--critical-bg);color:var(--critical)}
+.sev.H{background:var(--high-bg);color:var(--high)}
+.sev.M{background:var(--medium-bg);color:var(--medium)}
+.sev.L{background:var(--low-bg);color:var(--low)}
+.sev::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+.status{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+.status.new{background:#eff6ff;color:#1d4ed8}
+.status.triaging{background:#fef9c3;color:#854d0e}
+.status.progress{background:#fff7ed;color:#c2410c}
+.status.resolved{background:#f0fdf4;color:#15803d}
+.status.accepted{background:#f3f4f6;color:#374151}
+.status.fp{background:#f3f4f6;color:#6b7280}
+
+.jira-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;background:#dbeafe;color:#1d4ed8;font-size:11px;font-weight:600;cursor:pointer}
+.jira-tag:hover{background:#bfdbfe}
+.conf-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;background:#ede9fe;color:#6d28d9;font-size:11px;font-weight:600;cursor:pointer}
+.conf-tag:hover{background:#ddd6fe}
+.snow-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:600}
+
+.scan-type{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.scan-type.dep{background:#fef3c7;color:#92400e}
+.scan-type.sast{background:#e0e7ff;color:#3730a3}
+.scan-type.container{background:#cffafe;color:#0e7490}
+.scan-type.sonar{background:#fce7f3;color:#9d174d}
+
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:24px}
+.donut-legend{display:flex;flex-direction:column;gap:10px}
+.leg-item{display:flex;align-items:center;gap:8px;font-size:13px}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* Pages */
+.page{display:none}
+.page.active{display:block}
+
+/* Filter bar */
+.filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.filter-bar input,.filter-bar select{padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:'Inter',sans-serif;background:var(--surface);color:var(--text);outline:none}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.filter-bar input{width:240px}
+
+/* Detail panel */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100}
+.overlay.open{display:flex;align-items:flex-start;justify-content:flex-end}
+.panel{width:640px;height:100vh;background:var(--surface);overflow-y:auto;box-shadow:-4px 0 24px rgba(0,0,0,.12)}
+.panel-header{padding:20px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.panel-title{font-size:16px;font-weight:700}
+.panel-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.close-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.close-btn:hover{background:var(--bg)}
+.panel-body{padding:24px}
+
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.detail-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.detail-val{font-size:13px;font-weight:500}
+.section-title{font-size:13px;font-weight:600;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;padding-bottom:16px;position:relative}
+.tl-item:not(:last-child)::after{content:'';position:absolute;left:9px;top:20px;bottom:0;width:2px;background:var(--border)}
+.tl-dot{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--surface);box-shadow:0 0 0 2px var(--border);flex-shrink:0;margin-top:2px}
+.tl-dot.red{background:var(--critical)}
+.tl-dot.amber{background:var(--medium)}
+.tl-dot.green{background:var(--low)}
+.tl-time{font-size:11px;color:var(--muted)}
+.tl-text{font-size:13px;margin-top:2px}
+
+.links-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.rca-block{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:13px;line-height:1.7}
+.rca-block h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}
+.rca-block p{margin-bottom:10px}
+.rca-block ul{padding-left:18px;margin-bottom:10px}
+.rca-block li{margin-bottom:4px}
+
+/* Create modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:12px;width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}
+.form-input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:'Inter',sans-serif;outline:none;color:var(--text)}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+textarea.form-input{resize:vertical;min-height:80px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.check-row{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;cursor:pointer}
+.check-row:hover{background:var(--bg)}
+.check-row input{accent-color:var(--accent)}
+.check-row label{font-size:13px;cursor:pointer;flex:1}
+.check-sub{font-size:11px;color:var(--muted)}
+
+.progress-bar-wrap{background:#f1f5f9;border-radius:4px;height:6px;overflow:hidden;margin-top:4px}
+.progress-bar{height:100%;border-radius:4px}
+
+/* Activity feed */
+.activity-feed{display:flex;flex-direction:column;gap:0}
+.act-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.act-item:last-child{border-bottom:none}
+.act-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.act-icon.jira{background:#dbeafe}
+.act-icon.conf{background:#ede9fe}
+.act-icon.vuln{background:#fef2f2}
+.act-icon.inc{background:#fff7ed}
+.act-title{font-size:13px;font-weight:500}
+.act-meta{font-size:11px;color:var(--muted);margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo">Secure<span>Ops</span></div>
+    <div class="sub">Vulnerability &amp; Incident Portal</div>
+  </div>
+  <nav>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="nav('overview')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>
+        Dashboard
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Vulnerabilities</div>
+      <div class="nav-item" onclick="nav('vulns')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        All Findings
+        <span class="badge-count">14</span>
+      </div>
+      <div class="nav-item" onclick="nav('triage')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+        Triage Queue
+        <span class="badge-count orange">6</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Incidents</div>
+      <div class="nav-item" onclick="nav('incidents')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Incidents
+        <span class="badge-count">3</span>
+      </div>
+      <div class="nav-item" onclick="nav('rca')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+        RCA &amp; Reports
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Integrations</div>
+      <div class="nav-item" onclick="nav('jira')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path stroke-width="2" d="m8 14 4-4 4 4"/></svg>
+        Jira Tickets
+      </div>
+      <div class="nav-item" onclick="nav('confluence')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 4v16h16V8l-4-4H4zm8 4h4M8 12h8M8 16h8"/></svg>
+        Confluence Pages
+      </div>
+    </div>
+  </nav>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="pg-overview" class="page active">
+  <div class="topbar">
+    <span class="topbar-title">Dashboard <span class="topbar-sub">Last scan: 07 May 2026, 09:41 UTC</span></span>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="openCreateModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        New Incident
+      </button>
+      <button class="btn btn-primary">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/></svg>
+        Trigger Scan
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="kpi-grid">
+      <div class="kpi critical"><div class="kpi-label">Critical Vulnerabilities</div><div class="kpi-value red">4</div><div class="kpi-delta"><span class="up">+2</span> from last scan</div></div>
+      <div class="kpi high"><div class="kpi-label">High Severity</div><div class="kpi-value orange">7</div><div class="kpi-delta"><span class="up">+1</span> from last scan</div></div>
+      <div class="kpi medium"><div class="kpi-label">Active Incidents</div><div class="kpi-value amber">3</div><div class="kpi-delta"><span class="dn">-1</span> resolved this week</div></div>
+      <div class="kpi good"><div class="kpi-label">Mean Time to Resolve</div><div class="kpi-value green">18h</div><div class="kpi-delta">SLA target: 24h</div></div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Vulnerability Trend (30 days)</span></div>
+        <div class="card-body"><canvas id="trendChart" height="80"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Severity Breakdown</span></div>
+        <div class="card-body">
+          <div class="donut-wrap">
+            <canvas id="donutChart" width="110" height="110"></canvas>
+            <div class="donut-legend">
+              <div class="leg-item"><div class="leg-dot" style="background:#dc2626"></div>Critical — 4</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#ea580c"></div>High — 7</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#d97706"></div>Medium — 9</div>
+              <div class="leg-item"><div class="leg-dot" style="background:#16a34a"></div>Low — 3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Active Incidents</span>
+          <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="nav('incidents')">View all</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table>
+            <thead><tr><th>ID</th><th>Title</th><th>Sev</th><th>Jira</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr onclick="openPanel('INC-001')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-001</td><td>CVE-2023-34462 in netty-handler</td><td><span class="sev C">Critical</span></td><td><span class="jira-tag">SEC-412</span></td><td><span class="status progress">In Progress</span></td></tr>
+              <tr onclick="openPanel('INC-002')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-002</td><td>Spring Framework RCE path traversal</td><td><span class="sev C">Critical</span></td><td><span class="jira-tag">SEC-415</span></td><td><span class="status triaging">Triaging</span></td></tr>
+              <tr onclick="openPanel('INC-003')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-003</td><td>SAST: SQL injection in UserRepository</td><td><span class="sev H">High</span></td><td><span class="jira-tag">SEC-418</span></td><td><span class="status new">New</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Recent Activity</span></div>
+        <div class="card-body" style="padding:0 20px">
+          <div class="activity-feed">
+            <div class="act-item"><div class="act-icon conf"><svg width="16" height="16" fill="none" stroke="#6d28d9" viewBox="0 0 24 24"><path stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg></div><div><div class="act-title">RCA page created — INC-001</div><div class="act-meta">Confluence · PLATFORM · 2 hours ago</div></div></div>
+            <div class="act-item"><div class="act-icon jira"><svg width="16" height="16" fill="none" stroke="#1d4ed8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="2"/><path stroke-width="2" d="m8 14 4-4 4 4"/></svg></div><div><div class="act-title">Jira ticket SEC-418 opened</div><div class="act-meta">Priority: High · Assigned: d.kumar · 3 hours ago</div></div></div>
+            <div class="act-item"><div class="act-icon vuln"><svg width="16" height="16" fill="none" stroke="#dc2626" viewBox="0 0 24 24"><path stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div><div><div class="act-title">3 new CVEs found in dependency scan</div><div class="act-meta">OWASP Dependency-Check · Pipeline #3841 · 4 hours ago</div></div></div>
+            <div class="act-item"><div class="act-icon inc"><svg width="16" height="16" fill="none" stroke="#ea580c" viewBox="0 0 24 24"><path stroke-width="2" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div><div class="act-title">INC-002 escalated to Critical</div><div class="act-meta">Auto-escalated by SLA policy · 5 hours ago</div></div></div>
+            <div class="act-item"><div class="act-icon conf"><svg width="16" height="16" fill="none" stroke="#6d28d9" viewBox="0 0 24 24"><path stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg></div><div><div class="act-title">RCA-2026-05-06 published to Confluence</div><div class="act-meta">Space: PLATFORM · Updated by p.sharma · 1 day ago</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scan coverage row -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">Pipeline Scan Coverage</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:500">OWASP Dep-Check</span><span style="font-size:12px;color:var(--critical);font-weight:600">4 CVEs</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:100%;background:var(--critical)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:4px">Last run: 07 May 09:41</div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:500">SpotBugs / SAST</span><span style="font-size:12px;color:var(--high);font-weight:600">3 issues</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:70%;background:var(--high)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:4px">Last run: 07 May 09:38</div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:500">Trivy Container</span><span style="font-size:12px;color:var(--medium);font-weight:600">5 issues</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:55%;background:var(--medium)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:4px">Last run: 07 May 09:45</div></div>
+          <div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:500">SonarQube Gate</span><span style="font-size:12px;color:var(--low);font-weight:600">Passed</span></div><div class="progress-bar-wrap"><div class="progress-bar" style="width:90%;background:var(--low)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:4px">Last run: 07 May 09:50</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ALL FINDINGS ═══ -->
+<div id="pg-vulns" class="page">
+  <div class="topbar">
+    <span class="topbar-title">All Findings</span>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost">Export CSV</button>
+      <button class="btn btn-primary" onclick="openCreateModal()">Create Incident</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="filter-bar">
+      <input type="text" placeholder="Search CVE, rule, component..."/>
+      <select><option>All Severity</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+      <select><option>All Scan Types</option><option>OWASP Dep-Check</option><option>SAST</option><option>Container</option><option>SonarQube</option></select>
+      <select><option>All Status</option><option>New</option><option>Triaging</option><option>In Progress</option><option>Resolved</option><option>Accepted Risk</option></select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Scan Type</th><th>Component</th><th>Detected</th><th>Status</th><th>Incident</th><th>Jira</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">CVE-2023-34462</td><td>HTTP Request Smuggling — netty-handler 4.1.86</td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>netty-handler</td><td>07 May</td><td><span class="status progress">In Progress</span></td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-001')">INC-001</td><td><span class="jira-tag">SEC-412</span></td></tr>
+            <tr><td class="mono">CVE-2024-22262</td><td>Spring Framework path traversal RCE</td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>spring-web 6.0.4</td><td>07 May</td><td><span class="status triaging">Triaging</span></td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-002')">INC-002</td><td><span class="jira-tag">SEC-415</span></td></tr>
+            <tr><td class="mono">CVE-2023-44487</td><td>HTTP/2 Rapid Reset — Tomcat DoS</td><td><span class="sev C">Critical</span></td><td><span class="scan-type container">Container</span></td><td>tomcat-embed 10.1.4</td><td>06 May</td><td><span class="status progress">In Progress</span></td><td>—</td><td><span class="jira-tag">SEC-408</span></td></tr>
+            <tr><td class="mono">CVE-2024-38808</td><td>Spring Expression DoS via crafted expression</td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>spring-expression 6.0.4</td><td>07 May</td><td><span class="status new">New</span></td><td>—</td><td>—</td></tr>
+            <tr><td class="mono">SAST-001</td><td>SQL Injection — UserRepository.findByName()</td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td>UserRepository.java:84</td><td>07 May</td><td><span class="status new">New</span></td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-003')">INC-003</td><td><span class="jira-tag">SEC-418</span></td></tr>
+            <tr><td class="mono">SAST-002</td><td>Hardcoded credentials in AuthConfig</td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td>AuthConfig.java:23</td><td>06 May</td><td><span class="status progress">In Progress</span></td><td>—</td><td><span class="jira-tag">SEC-401</span></td></tr>
+            <tr><td class="mono">SAST-003</td><td>Unsafe deserialization — ObjectInputStream</td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td>DataParser.java:112</td><td>05 May</td><td><span class="status triaging">Triaging</span></td><td>—</td><td><span class="jira-tag">SEC-397</span></td></tr>
+            <tr><td class="mono">CVE-2023-52428</td><td>Nimbus JOSE JWT — ReDoS attack</td><td><span class="sev H">High</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>nimbus-jose-jwt 9.24</td><td>05 May</td><td><span class="status accepted">Accepted Risk</span></td><td>—</td><td><span class="jira-tag">SEC-393</span></td></tr>
+            <tr><td class="mono">CONT-001</td><td>Alpine base image — 3 OS CVEs</td><td><span class="sev M">Medium</span></td><td><span class="scan-type container">Container</span></td><td>alpine:3.17</td><td>07 May</td><td><span class="status new">New</span></td><td>—</td><td>—</td></tr>
+            <tr><td class="mono">CONT-002</td><td>Log4j 1.x EOL version in base image</td><td><span class="sev M">Medium</span></td><td><span class="scan-type container">Container</span></td><td>base image layer</td><td>06 May</td><td><span class="status triaging">Triaging</span></td><td>—</td><td><span class="jira-tag">SEC-403</span></td></tr>
+            <tr><td class="mono">SONAR-001</td><td>Cyclomatic complexity &gt;10 in PaymentService</td><td><span class="sev M">Medium</span></td><td><span class="scan-type sonar">SonarQube</span></td><td>PaymentService.java</td><td>07 May</td><td><span class="status new">New</span></td><td>—</td><td>—</td></tr>
+            <tr><td class="mono">SAST-004</td><td>Missing CSRF token validation</td><td><span class="sev M">Medium</span></td><td><span class="scan-type sast">SAST</span></td><td>WebController.java:67</td><td>04 May</td><td><span class="status fp">False Positive</span></td><td>—</td><td>—</td></tr>
+            <tr><td class="mono">CVE-2024-1597</td><td>PostgreSQL JDBC — SQL injection</td><td><span class="sev L">Low</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>postgresql 42.5.1</td><td>03 May</td><td><span class="status resolved">Resolved</span></td><td>—</td><td><span class="jira-tag">SEC-388</span></td></tr>
+            <tr><td class="mono">SONAR-002</td><td>Duplicated code block — 45 lines</td><td><span class="sev L">Low</span></td><td><span class="scan-type sonar">SonarQube</span></td><td>ReportService.java</td><td>04 May</td><td><span class="status new">New</span></td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRIAGE QUEUE ═══ -->
+<div id="pg-triage" class="page">
+  <div class="topbar">
+    <span class="topbar-title">Triage Queue <span class="topbar-sub">6 findings awaiting action</span></span>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" onclick="openCreateModal()">Create Incident from Selection</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="card" style="margin-bottom:16px;border-left:4px solid var(--critical)">
+      <div class="card-body" style="padding:14px 20px;display:flex;align-items:center;gap:12px">
+        <svg width="20" height="20" fill="none" stroke="var(--critical)" viewBox="0 0 24 24"><path stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <span style="font-size:13px;color:var(--critical);font-weight:600">4 Critical findings require immediate incident creation. SLA: within 2 hours.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><input type="checkbox"/></th><th>Finding</th><th>Severity</th><th>Scan Type</th><th>First Seen</th><th>SLA Deadline</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">CVE-2024-38808 — Spring Expression DoS</div><div style="font-size:11px;color:var(--muted)">spring-expression 6.0.4 · Pipeline #3841</div></td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td>07 May 09:41</td><td style="color:var(--critical);font-weight:600">1h 19m left</td><td><button class="btn btn-primary" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">SAST-001 — SQL Injection in UserRepository</div><div style="font-size:11px;color:var(--muted)">UserRepository.java:84 · SpotBugs</div></td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td>07 May 09:38</td><td style="color:var(--high);font-weight:600">3h 22m left</td><td><button class="btn btn-primary" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">SAST-003 — Unsafe Deserialization</div><div style="font-size:11px;color:var(--muted)">DataParser.java:112 · SpotBugs</div></td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td>05 May 14:12</td><td style="color:var(--medium);font-weight:600">2d 5h left</td><td><button class="btn btn-primary" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">CONT-001 — Alpine 3.17 OS CVEs (3)</div><div style="font-size:11px;color:var(--muted)">base image · Trivy container scan</div></td><td><span class="sev M">Medium</span></td><td><span class="scan-type container">Container</span></td><td>07 May 09:45</td><td style="color:var(--low);font-weight:600">18h 15m left</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">CONT-002 — Log4j 1.x EOL in base image</div><div style="font-size:11px;color:var(--muted)">container layer · Trivy</div></td><td><span class="sev M">Medium</span></td><td><span class="scan-type container">Container</span></td><td>06 May 11:20</td><td style="color:var(--medium);font-weight:600">6h 40m left</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+            <tr><td><input type="checkbox"/></td><td><div style="font-weight:500">SONAR-001 — Cyclomatic complexity breach</div><div style="font-size:11px;color:var(--muted)">PaymentService.java · SonarQube</div></td><td><span class="sev M">Medium</span></td><td><span class="scan-type sonar">SonarQube</span></td><td>07 May 09:50</td><td style="color:var(--low);font-weight:600">22h left</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="openCreateModal()">Create Incident</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INCIDENTS ═══ -->
+<div id="pg-incidents" class="page">
+  <div class="topbar">
+    <span class="topbar-title">Incidents</span>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost">Export</button>
+      <button class="btn btn-primary" onclick="openCreateModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        New Incident
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi critical"><div class="kpi-label">Open Incidents</div><div class="kpi-value red">3</div></div>
+      <div class="kpi good"><div class="kpi-label">Resolved this month</div><div class="kpi-value green">7</div></div>
+      <div class="kpi medium"><div class="kpi-label">Avg Resolution Time</div><div class="kpi-value amber">18h</div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><span class="card-title">Active Incidents</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Source</th><th>Jira</th><th>ServiceNow</th><th>Confluence RCA</th><th>Opened</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr onclick="openPanel('INC-001')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-001</td><td>CVE-2023-34462 — netty-handler HTTP smuggling</td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td><span class="jira-tag">SEC-412</span></td><td><span class="snow-tag">INC0024881</span></td><td><span class="conf-tag">RCA-2026-05-07</span></td><td>07 May 10:02</td><td><span class="status progress">In Progress</span></td></tr>
+            <tr onclick="openPanel('INC-002')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-002</td><td>Spring Framework RCE — CVE-2024-22262</td><td><span class="sev C">Critical</span></td><td><span class="scan-type dep">Dep-Check</span></td><td><span class="jira-tag">SEC-415</span></td><td><span class="snow-tag">INC0024902</span></td><td><span class="conf-tag">RCA-2026-05-07b</span></td><td>07 May 11:15</td><td><span class="status triaging">Triaging</span></td></tr>
+            <tr onclick="openPanel('INC-003')" style="cursor:pointer"><td class="mono" style="color:var(--accent)">INC-003</td><td>SAST: SQL injection in UserRepository</td><td><span class="sev H">High</span></td><td><span class="scan-type sast">SAST</span></td><td><span class="jira-tag">SEC-418</span></td><td><span class="snow-tag">INC0024917</span></td><td style="color:var(--muted);font-size:12px">Pending assignment</td><td>07 May 12:44</td><td><span class="status new">New</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Resolved Incidents</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Jira</th><th>Confluence RCA</th><th>Opened</th><th>Resolved</th><th>MTTR</th></tr></thead>
+          <tbody>
+            <tr onclick="openPanel('INC-R01')" style="cursor:pointer"><td class="mono" style="color:var(--muted)">INC-R01</td><td>CVE-2024-1597 — PostgreSQL JDBC SQL injection</td><td><span class="sev L">Low</span></td><td><span class="jira-tag">SEC-388</span></td><td><span class="conf-tag">RCA-2026-05-03</span></td><td>03 May</td><td>05 May</td><td>42h</td></tr>
+            <tr><td class="mono" style="color:var(--muted)">INC-R02</td><td>SAST: Hardcoded API key in config.properties</td><td><span class="sev H">High</span></td><td><span class="jira-tag">SEC-374</span></td><td><span class="conf-tag">RCA-2026-04-28</span></td><td>28 Apr</td><td>29 Apr</td><td>14h</td></tr>
+            <tr><td class="mono" style="color:var(--muted)">INC-R03</td><td>Container: tomcat base image CVE-2023-28709</td><td><span class="sev M">Medium</span></td><td><span class="jira-tag">SEC-361</span></td><td><span class="conf-tag">RCA-2026-04-22</span></td><td>22 Apr</td><td>23 Apr</td><td>9h</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RCA & REPORTS ═══ -->
+<div id="pg-rca" class="page">
+  <div class="topbar"><span class="topbar-title">RCA &amp; Reports</span></div>
+  <div class="content">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Confluence RCA Pages</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Page</th><th>Incident</th><th>Space</th><th>Status</th><th>Last Updated</th></tr></thead>
+            <tbody>
+              <tr><td><span class="conf-tag">RCA-2026-05-07</span></td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-001')">INC-001</td><td>PLATFORM</td><td><span class="status progress">Draft</span></td><td>07 May 10:15</td></tr>
+              <tr><td><span class="conf-tag">RCA-2026-05-07b</span></td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-002')">INC-002</td><td>PLATFORM</td><td><span class="status triaging">In Review</span></td><td>07 May 13:05</td></tr>
+              <tr><td><span class="conf-tag">RCA-2026-05-03</span></td><td class="mono" style="color:var(--muted)">INC-R01</td><td>PLATFORM</td><td><span class="status resolved">Published</span></td><td>05 May 16:40</td></tr>
+              <tr><td><span class="conf-tag">RCA-2026-04-28</span></td><td class="mono" style="color:var(--muted)">INC-R02</td><td>PLATFORM</td><td><span class="status resolved">Published</span></td><td>29 Apr 09:12</td></tr>
+              <tr><td><span class="conf-tag">RCA-2026-04-22</span></td><td class="mono" style="color:var(--muted)">INC-R03</td><td>PLATFORM</td><td><span class="status resolved">Published</span></td><td>23 Apr 14:55</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Weekly Security Summary (Weeks 15–19)</span></div>
+        <div class="card-body"><canvas id="weeklyChart" height="140"></canvas></div>
+      </div>
+    </div>
+    <!-- Live RCA preview -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">RCA Preview — INC-001 / CVE-2023-34462</span>
+        <span class="conf-tag">RCA-2026-05-07</span>
+      </div>
+      <div class="card-body">
+        <div class="rca-block">
+          <h4>Incident Summary</h4>
+          <p><strong>Incident:</strong> INC-001 &nbsp;|&nbsp; <strong>Jira:</strong> SEC-412 &nbsp;|&nbsp; <strong>ServiceNow:</strong> INC0024881 &nbsp;|&nbsp; <strong>Severity:</strong> Critical &nbsp;|&nbsp; <strong>Detected:</strong> 07 May 2026 09:41 UTC</p>
+          <p>CVE-2023-34462 affects netty-handler &lt;= 4.1.92.Final. A specially crafted HTTP request can cause request smuggling — bypassing security controls or poisoning caches in shared-proxy infrastructure.</p>
+          <h4>Timeline</h4>
+          <ul>
+            <li><strong>09:41</strong> — OWASP Dependency-Check flagged CVE-2023-34462 in pipeline #3841 (CVSS 9.8)</li>
+            <li><strong>09:45</strong> — Incident INC-001 auto-created; Jira SEC-412 opened; ServiceNow INC0024881 raised</li>
+            <li><strong>10:02</strong> — Platform team notified via Slack #platform-alerts</li>
+            <li><strong>10:15</strong> — Confluence RCA-2026-05-07 page auto-created; assigned to d.kumar</li>
+            <li><strong>10:30</strong> — Confirmed affected in prod (netty-handler:4.1.86.Final)</li>
+            <li><strong>11:00</strong> — Remediation PR #924 opened: bump to netty 4.1.93.Final</li>
+          </ul>
+          <h4>Root Cause</h4>
+          <p>Dependency pinned to <code>netty-handler:4.1.86.Final</code> in <code>pom.xml</code> with no automated patch-update policy. CVE published 2023-06-22; last reviewed 2023-01-10 (16-month gap).</p>
+          <h4>Action Items</h4>
+          <ul>
+            <li>[SEC-412] Upgrade netty-handler &gt;= 4.1.93.Final — Owner: d.kumar — Due: 09 May 2026</li>
+            <li>[SEC-413] Enable Renovate bot for weekly dependency PRs — Owner: p.sharma — Due: 14 May 2026</li>
+            <li>[SEC-414] Lower OWASP gate to CVSS &gt;= 4 for net.io groups — Owner: platform — Due: 21 May 2026</li>
+          </ul>
+          <h4>Prevention</h4>
+          <p>Enable automated dependency update PRs (Renovate/Dependabot). Add a scheduled weekly audit job with CVSS &gt;= 4 threshold to detect medium-severity CVEs before they reach critical status in production.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ JIRA TICKETS ═══ -->
+<div id="pg-jira" class="page">
+  <div class="topbar"><span class="topbar-title">Jira Tickets</span></div>
+  <div class="content">
+    <div class="filter-bar">
+      <input type="text" placeholder="Search ticket ID or title..."/>
+      <select><option>All Status</option><option>Open</option><option>In Progress</option><option>Done</option></select>
+      <select><option>All Priority</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ticket</th><th>Summary</th><th>Priority</th><th>Jira Status</th><th>Assignee</th><th>Incident</th><th>Created</th><th>Updated</th></tr></thead>
+          <tbody>
+            <tr><td><span class="jira-tag">SEC-418</span></td><td>SQL Injection — UserRepository.findByName()</td><td><span class="sev H">High</span></td><td><span class="status new">Open</span></td><td>d.kumar</td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-003')">INC-003</td><td>07 May</td><td>07 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-415</span></td><td>Spring Framework RCE — CVE-2024-22262</td><td><span class="sev C">Critical</span></td><td><span class="status triaging">In Progress</span></td><td>p.sharma</td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-002')">INC-002</td><td>07 May</td><td>07 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-412</span></td><td>netty-handler HTTP smuggling — CVE-2023-34462</td><td><span class="sev C">Critical</span></td><td><span class="status progress">In Progress</span></td><td>d.kumar</td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-001')">INC-001</td><td>07 May</td><td>07 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-408</span></td><td>Tomcat HTTP/2 Rapid Reset — CVE-2023-44487</td><td><span class="sev C">Critical</span></td><td><span class="status progress">In Progress</span></td><td>a.patel</td><td>—</td><td>06 May</td><td>07 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-403</span></td><td>Log4j 1.x EOL in container base image</td><td><span class="sev M">Medium</span></td><td><span class="status triaging">Triaging</span></td><td>Unassigned</td><td>—</td><td>06 May</td><td>06 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-401</span></td><td>Hardcoded credentials in AuthConfig.java</td><td><span class="sev H">High</span></td><td><span class="status progress">In Progress</span></td><td>r.singh</td><td>—</td><td>06 May</td><td>07 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-397</span></td><td>Unsafe deserialization — DataParser.java</td><td><span class="sev H">High</span></td><td><span class="status triaging">Triaging</span></td><td>d.kumar</td><td>—</td><td>05 May</td><td>06 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-393</span></td><td>Nimbus JOSE JWT ReDoS — CVE-2023-52428</td><td><span class="sev H">High</span></td><td><span class="status accepted">Won't Fix</span></td><td>p.sharma</td><td>—</td><td>05 May</td><td>06 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-388</span></td><td>PostgreSQL JDBC SQL injection — CVE-2024-1597</td><td><span class="sev L">Low</span></td><td><span class="status resolved">Done</span></td><td>a.patel</td><td class="mono" style="color:var(--muted)">INC-R01</td><td>03 May</td><td>05 May</td></tr>
+            <tr><td><span class="jira-tag">SEC-374</span></td><td>Hardcoded API key in config.properties</td><td><span class="sev H">High</span></td><td><span class="status resolved">Done</span></td><td>r.singh</td><td class="mono" style="color:var(--muted)">INC-R02</td><td>28 Apr</td><td>29 Apr</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CONFLUENCE PAGES ═══ -->
+<div id="pg-confluence" class="page">
+  <div class="topbar"><span class="topbar-title">Confluence Pages</span></div>
+  <div class="content">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Auto-generated pages — Space: PLATFORM</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Page Title</th><th>Type</th><th>Incident</th><th>Jira</th><th>Author</th><th>Status</th><th>Created</th><th>Last Updated</th></tr></thead>
+          <tbody>
+            <tr><td><span class="conf-tag">RCA-2026-05-07</span></td><td>RCA</td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-001')">INC-001</td><td><span class="jira-tag">SEC-412</span></td><td>auto + d.kumar</td><td><span class="status progress">Draft</span></td><td>07 May 10:15</td><td>07 May 10:15</td></tr>
+            <tr><td><span class="conf-tag">RCA-2026-05-07b</span></td><td>RCA</td><td class="mono" style="color:var(--accent);cursor:pointer" onclick="openPanel('INC-002')">INC-002</td><td><span class="jira-tag">SEC-415</span></td><td>auto + p.sharma</td><td><span class="status triaging">In Review</span></td><td>07 May 11:22</td><td>07 May 13:05</td></tr>
+            <tr><td><span class="conf-tag">RCA-2026-05-03</span></td><td>RCA</td><td class="mono" style="color:var(--muted)">INC-R01</td><td><span class="jira-tag">SEC-388</span></td><td>auto + a.patel</td><td><span class="status resolved">Published</span></td><td>03 May 09:30</td><td>05 May 16:40</td></tr>
+            <tr><td><span class="conf-tag">RCA-2026-04-28</span></td><td>RCA</td><td class="mono" style="color:var(--muted)">INC-R02</td><td><span class="jira-tag">SEC-374</span></td><td>auto + r.singh</td><td><span class="status resolved">Published</span></td><td>28 Apr 15:10</td><td>29 Apr 09:12</td></tr>
+            <tr><td><span class="conf-tag">RCA-2026-04-22</span></td><td>RCA</td><td class="mono" style="color:var(--muted)">INC-R03</td><td><span class="jira-tag">SEC-361</span></td><td>auto + d.kumar</td><td><span class="status resolved">Published</span></td><td>22 Apr 08:45</td><td>23 Apr 14:55</td></tr>
+            <tr><td style="color:var(--accent)">Weekly Security Summary — W19 2026</td><td>Report</td><td>—</td><td>—</td><td>auto</td><td><span class="status resolved">Published</span></td><td>04 May 08:00</td><td>04 May 08:00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ═══ INCIDENT DETAIL PANEL ═══ -->
+<div class="overlay" id="detailOverlay" onclick="closePanel(event)">
+  <div class="panel" id="detailPanel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title" id="panelTitle"></div>
+        <div class="panel-sub" id="panelSub"></div>
+      </div>
+      <button class="close-btn" onclick="closePanel(null,true)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="links-row" id="panelLinks"></div>
+      <div class="detail-grid" id="panelDetails"></div>
+      <div class="section-title">Finding Details</div>
+      <div id="panelFinding" class="rca-block" style="margin-bottom:20px"></div>
+      <div class="section-title">Timeline</div>
+      <div class="timeline" id="panelTimeline"></div>
+      <div class="section-title">RCA Summary</div>
+      <div id="panelRca" class="rca-block"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CREATE INCIDENT MODAL ═══ -->
+<div class="modal-overlay" id="createModal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create New Incident</span>
+      <button class="close-btn" onclick="closeModal(null,true)">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-width="2" d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Incident Title *</label>
+        <input class="form-input" type="text" placeholder="e.g. CVE-2024-38808 — Spring Expression DoS"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Severity *</label>
+          <select class="form-input"><option>Critical</option><option>High</option><option selected>Medium</option><option>Low</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Source Scan</label>
+          <select class="form-input"><option>OWASP Dep-Check</option><option>SAST / SpotBugs</option><option>Trivy Container</option><option>SonarQube</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description / Finding Detail</label>
+        <textarea class="form-input" placeholder="Describe the vulnerability, affected component, and initial impact assessment..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Assignee</label>
+          <select class="form-input"><option>d.kumar</option><option>p.sharma</option><option>a.patel</option><option>r.singh</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Affected Component</label>
+          <input class="form-input" type="text" placeholder="e.g. netty-handler:4.1.86"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" style="margin-bottom:10px">Auto-create integrations</label>
+        <div class="check-row"><input type="checkbox" id="chkJira" checked/><label for="chkJira"><strong>Jira ticket</strong> — SEC project, Bug type<div class="check-sub">Auto-populates summary, description, priority and labels</div></label></div>
+        <div class="check-row"><input type="checkbox" id="chkSnow" checked/><label for="chkSnow"><strong>ServiceNow incident</strong> — Assignment: Platform Security<div class="check-sub">Sets urgency, impact, and category from severity</div></label></div>
+        <div class="check-row"><input type="checkbox" id="chkConf" checked/><label for="chkConf"><strong>Confluence RCA page</strong> — Space: PLATFORM<div class="check-sub">Creates structured page with timeline, action items, prevention sections</div></label></div>
+        <div class="check-row"><input type="checkbox" id="chkSlack" checked/><label for="chkSlack"><strong>Slack alert</strong> — #platform-alerts<div class="check-sub">Colour-coded notification with Jira and Confluence links</div></label></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal(null,true)">Cancel</button>
+      <button class="btn btn-primary" onclick="submitIncident()">Create Incident &amp; Notify</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Navigation
+const navMap={overview:0,vulns:1,triage:2,incidents:3,rca:4,jira:5,confluence:6};
+function nav(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n,i)=>n.classList.toggle('active',i===navMap[page]));
+}
+
+// Incident data
+const INC={
+  'INC-001':{title:'INC-001 — CVE-2023-34462 HTTP Smuggling',sub:'Opened 07 May 2026 10:02 · OWASP Dependency-Check · Pipeline #3841',
+    links:[{t:'jira',l:'SEC-412'},{t:'snow',l:'INC0024881'},{t:'conf',l:'RCA-2026-05-07'}],
+    details:[['Status','<span class="status progress">In Progress</span>'],['Assignee','d.kumar'],['CVSS','<b style="color:var(--critical)">9.8 Critical</b>'],['Affected','netty-handler 4.1.86.Final'],['Fix Version','&gt;= 4.1.93.Final'],['SLA Deadline','09 May 2026 10:02']],
+    finding:'<h4>CVE-2023-34462</h4><p>Affects <code>io.netty:netty-handler</code> &lt;= 4.1.92.Final. A malformed HTTP request triggers request smuggling — enabling bypass of reverse-proxy security rules, cache poisoning, or session hijacking in shared-proxy architectures.</p><p><strong>Location:</strong> pom.xml → netty.version=4.1.86.Final</p>',
+    timeline:[{c:'red',t:'07 May · 09:41',x:'CVE-2023-34462 flagged by OWASP Dependency-Check in pipeline #3841 (CVSS 9.8)'},{c:'red',t:'07 May · 09:45',x:'INC-001 auto-created · Jira SEC-412 opened · ServiceNow INC0024881 raised'},{c:'',t:'07 May · 10:02',x:'Platform team notified via Slack #platform-alerts'},{c:'',t:'07 May · 10:15',x:'Confluence RCA-2026-05-07 auto-created; assigned to d.kumar'},{c:'amber',t:'07 May · 10:30',x:'Confirmed affected in prod: netty-handler:4.1.86.Final'},{c:'',t:'07 May · 11:00',x:'Remediation PR #924 opened: bump to netty 4.1.93.Final'}],
+    rca:'<h4>Root Cause</h4><p>Dependency pinned to netty-handler:4.1.86.Final. No automated patch policy. CVE published 2023-06-22; last reviewed 2023-01-10 (16-month gap).</p><h4>Actions</h4><ul><li>Upgrade netty-handler &gt;= 4.1.93.Final (SEC-412 · d.kumar · 09 May)</li><li>Enable Renovate bot for weekly dep PRs (SEC-413 · p.sharma · 14 May)</li><li>Lower OWASP gate to CVSS &gt;= 4 (SEC-414 · platform · 21 May)</li></ul>'},
+  'INC-002':{title:'INC-002 — Spring Framework RCE (CVE-2024-22262)',sub:'Opened 07 May 2026 11:15 · OWASP Dependency-Check · Pipeline #3841',
+    links:[{t:'jira',l:'SEC-415'},{t:'snow',l:'INC0024902'},{t:'conf',l:'RCA-2026-05-07b'}],
+    details:[['Status','<span class="status triaging">Triaging</span>'],['Assignee','p.sharma'],['CVSS','<b style="color:var(--critical)">9.1 Critical</b>'],['Affected','spring-web 6.0.4'],['Fix Version','&gt;= 6.0.19 / 6.1.6'],['SLA Deadline','09 May 2026 11:15']],
+    finding:'<h4>CVE-2024-22262</h4><p>Affects spring-web 6.0.0–6.0.18 and 6.1.0–6.1.5. URL parsing flaw bypasses allowedOrigins checks enabling SSRF or path traversal leading to RCE in certain proxy configurations.</p><p><strong>Location:</strong> pom.xml → spring-framework.version=6.0.4</p>',
+    timeline:[{c:'red',t:'07 May · 09:41',x:'CVE-2024-22262 detected in pipeline #3841 OWASP scan'},{c:'red',t:'07 May · 11:15',x:'INC-002 created after manual triage confirmation · Jira SEC-415 · ServiceNow INC0024902'},{c:'',t:'07 May · 11:22',x:'Confluence RCA-2026-05-07b auto-generated'},{c:'amber',t:'07 May · 12:00',x:'Triage in progress — assessing SSRF reachability in current deployment config'}],
+    rca:'<h4>Root Cause (Preliminary)</h4><p>Spring Boot parent POM locks spring-web to 6.0.4. Upgrade requires Spring Boot bump from 3.0.x to 3.2.x.</p><h4>Next Steps</h4><ul><li>Determine if path-traversal is reachable (p.sharma · due EOD 07 May)</li><li>Upgrade Spring Boot to 3.2.5 if confirmed (SEC-415)</li></ul>'},
+  'INC-003':{title:'INC-003 — SAST: SQL Injection in UserRepository',sub:'Opened 07 May 2026 12:44 · SpotBugs / find-sec-bugs · Pipeline #3841',
+    links:[{t:'jira',l:'SEC-418'},{t:'snow',l:'INC0024917'}],
+    details:[['Status','<span class="status new">New</span>'],['Assignee','d.kumar'],['Rule','SQL_INJECTION_HIBERNATE'],['File','UserRepository.java:84'],['CVSS (est.)','<b style="color:var(--high)">8.1 High</b>'],['SLA Deadline','14 May 2026 12:44']],
+    finding:'<h4>SQL_INJECTION_HIBERNATE</h4><p>findByName(String name) constructs HQL via string concatenation. If name originates from a user-controlled request, an attacker can read or modify arbitrary rows in the users table.</p><p><strong>Snippet:</strong> <code>session.createQuery("FROM User WHERE name = \'" + name + "\'")</code></p>',
+    timeline:[{c:'red',t:'07 May · 09:38',x:"SpotBugs flagged SQL_INJECTION_HIBERNATE in UserRepository.java:84"},{c:'',t:'07 May · 12:44',x:'INC-003 created · Jira SEC-418 opened · ServiceNow INC0024917 raised'},{c:'amber',t:'07 May · 12:44',x:'Awaiting assignment — Confluence RCA page auto-creates on first status change to In Progress'}],
+    rca:'<h4>Status</h4><p>Newly opened. RCA page will auto-create in Confluence on assignment.</p><h4>Preliminary Fix</h4><p>Replace concatenation with named binding: <code>createQuery("FROM User WHERE name = :name").setParameter("name", name)</code></p>'},
+  'INC-R01':{title:'INC-R01 — CVE-2024-1597 PostgreSQL JDBC (Resolved)',sub:'Resolved 05 May 2026 · MTTR: 42h',
+    links:[{t:'jira',l:'SEC-388'},{t:'conf',l:'RCA-2026-05-03'}],
+    details:[['Status','<span class="status resolved">Resolved</span>'],['Assignee','a.patel'],['CVSS','7.5'],['Affected','postgresql 42.5.1'],['Fixed','42.7.2'],['MTTR','42 hours']],
+    finding:'<h4>CVE-2024-1597</h4><p>pgjdbc &lt; 42.7.2 vulnerable to SQL injection via preferQueryMode=simple when combined with un-parameterised queries. Upgraded to 42.7.2.</p>',
+    timeline:[{c:'red',t:'03 May · 09:30',x:'CVE-2024-1597 detected in OWASP scan'},{c:'',t:'03 May · 09:35',x:'Jira SEC-388 created · ServiceNow raised'},{c:'amber',t:'04 May · 10:00',x:'Fix PR opened — bump postgresql to 42.7.2'},{c:'green',t:'05 May · 16:40',x:'Fix merged and deployed · Incident resolved · RCA-2026-05-03 published'}],
+    rca:'<h4>Resolution</h4><p>Upgraded postgresql JDBC from 42.5.1 to 42.7.2 in pom.xml. Verified via integration test suite. RCA-2026-05-03 published to Confluence PLATFORM space.</p>'}
+};
+
+function openPanel(id){
+  const d=INC[id]; if(!d)return;
+  document.getElementById('panelTitle').textContent=d.title;
+  document.getElementById('panelSub').textContent=d.sub;
+  document.getElementById('panelLinks').innerHTML=d.links.map(l=>l.t==='jira'?`<span class="jira-tag">${l.l}</span>`:l.t==='conf'?`<span class="conf-tag">${l.l}</span>`:`<span class="snow-tag">${l.l}</span>`).join('');
+  document.getElementById('panelDetails').innerHTML=d.details.map(([lb,v])=>`<div><div class="detail-label">${lb}</div><div class="detail-val">${v}</div></div>`).join('');
+  document.getElementById('panelFinding').innerHTML=d.finding;
+  document.getElementById('panelTimeline').innerHTML=d.timeline.map(({c,t,x})=>`<div class="tl-item"><div class="tl-dot ${c}"></div><div><div class="tl-time">${t}</div><div class="tl-text">${x}</div></div></div>`).join('');
+  document.getElementById('panelRca').innerHTML=d.rca;
+  document.getElementById('detailOverlay').classList.add('open');
+}
+function closePanel(e,f){if(f||e.target.id==='detailOverlay')document.getElementById('detailOverlay').classList.remove('open');}
+function openCreateModal(){document.getElementById('createModal').classList.add('open');}
+function closeModal(e,f){if(f||e.target.id==='createModal')document.getElementById('createModal').classList.remove('open');}
+function submitIncident(){
+  closeModal(null,true);
+  setTimeout(()=>alert('Incident created successfully.\n\n✓ Jira ticket SEC-419 opened\n✓ ServiceNow INC0024930 raised\n✓ Confluence RCA-2026-05-07c page created\n✓ Slack alert sent to #platform-alerts'),200);
+}
+
+// Charts
+window.addEventListener('DOMContentLoaded',()=>{
+  const t=document.getElementById('trendChart');
+  if(t)new Chart(t,{type:'line',data:{labels:['10 Apr','14 Apr','18 Apr','22 Apr','26 Apr','30 Apr','04 May','07 May'],datasets:[{label:'Open CVEs',data:[6,7,5,8,6,9,11,14],borderColor:'#dc2626',backgroundColor:'rgba(220,38,38,.07)',tension:.35,fill:true,pointRadius:3},{label:'Open Incidents',data:[2,2,3,2,2,4,3,3],borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.07)',tension:.35,fill:true,pointRadius:3}]},options:{plugins:{legend:{labels:{font:{family:'Inter',size:12}}}},scales:{y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{family:'Inter',size:11}}},x:{grid:{display:false},ticks:{font:{family:'Inter',size:11}}}}}});
+
+  const d=document.getElementById('donutChart');
+  if(d)new Chart(d,{type:'doughnut',data:{labels:['Critical','High','Medium','Low'],datasets:[{data:[4,7,9,3],backgroundColor:['#dc2626','#ea580c','#d97706','#16a34a'],borderWidth:0,hoverOffset:4}]},options:{cutout:'68%',plugins:{legend:{display:false}}}});
+
+  const w=document.getElementById('weeklyChart');
+  if(w)new Chart(w,{type:'bar',data:{labels:['W15','W16','W17','W18','W19'],datasets:[{label:'CVEs Found',data:[4,6,3,8,14],backgroundColor:'rgba(220,38,38,.7)',borderRadius:4},{label:'Incidents',data:[1,2,1,3,3],backgroundColor:'rgba(37,99,235,.7)',borderRadius:4}]},options:{plugins:{legend:{labels:{font:{family:'Inter',size:12}}}},scales:{y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{family:'Inter',size:11}}},x:{grid:{display:false},ticks:{font:{family:'Inter',size:11}}}}}});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+target/
+*.class
+*.jar
+*.war
+*.ear
+.idea/
+*.iml
+.settings/
+.classpath
+.project
+.DS_Store
+*.log
+
+# Never commit secrets or sensitive reports
+*.env
+.env*
+dependency-check-report.*
+.terraform/
+.terraform.lock.hcl

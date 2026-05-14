@@ -1,0 +1,12 @@
+# Code owners: required reviewers for protected paths
+# Changes to security/quality config require security team sign-off
+
+# Security and pipeline config
+/.github/                   @security-team @platform-team
+/config/                    @security-team
+/config/owasp-suppressions.xml  @security-team
+sonar-project.properties    @security-team @platform-team
+Dockerfile                  @security-team @platform-team
+
+# Application code
+/src/                       @dev-team

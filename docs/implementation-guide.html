@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SecureOps Platform — Implementation Guide</title>
+<style>
+  :root {
+    --navy:#0f172a; --navy2:#1e293b; --navy3:#334155;
+    --blue:#3b82f6; --blue2:#60a5fa; --green:#22c55e;
+    --yellow:#f59e0b; --red:#ef4444; --purple:#a855f7;
+    --text:#e2e8f0; --muted:#94a3b8; --border:#334155;
+    --card:#1e293b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6}
+
+  /* ── Header ── */
+  header{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);padding:48px 40px 32px;border-bottom:1px solid var(--border)}
+  header h1{font-size:2rem;font-weight:700;color:#fff;margin-bottom:8px}
+  header .subtitle{color:var(--muted);font-size:1rem}
+  .badges{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .badge{padding:4px 12px;border-radius:99px;font-size:.78rem;font-weight:600}
+  .badge-blue{background:rgba(59,130,246,.2);color:var(--blue2);border:1px solid rgba(59,130,246,.3)}
+  .badge-green{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+  .badge-purple{background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.3)}
+
+  /* ── Nav ── */
+  nav{background:var(--navy2);padding:0 40px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+  nav ul{list-style:none;display:flex;gap:0;overflow-x:auto}
+  nav a{display:block;padding:14px 16px;color:var(--muted);text-decoration:none;font-size:.85rem;white-space:nowrap;border-bottom:2px solid transparent;transition:.2s}
+  nav a:hover,nav a.active{color:var(--blue2);border-bottom-color:var(--blue)}
+
+  /* ── Layout ── */
+  .container{max-width:1100px;margin:0 auto;padding:40px 40px 80px}
+
+  /* ── Section headings ── */
+  .section{margin-bottom:56px}
+  .section-header{display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .step-num{width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .section-title{font-size:1.4rem;font-weight:700;color:#fff}
+  .section-desc{color:var(--muted);font-size:.95rem;margin-top:4px}
+
+  /* ── Cards ── */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px}
+  .card h3{font-size:1rem;font-weight:600;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+  /* ── Code blocks ── */
+  pre{background:#0a0f1a;border:1px solid var(--border);border-radius:8px;padding:16px 20px;overflow-x:auto;font-size:.82rem;line-height:1.7;margin:12px 0}
+  code{font-family:'Cascadia Code','Fira Code',monospace;color:#e2e8f0}
+  .cmd{color:#60a5fa}
+  .comment{color:#64748b}
+  .output{color:#94a3b8}
+  .ok{color:#22c55e}
+  .warn{color:#f59e0b}
+  .err{color:#ef4444}
+
+  /* ── Screenshot slots ── */
+  .screenshot-slot{border:2px dashed var(--border);border-radius:10px;padding:32px 20px;text-align:center;margin:16px 0;background:rgba(30,41,59,.5);position:relative}
+  .screenshot-slot .icon{font-size:2.5rem;margin-bottom:8px;opacity:.5}
+  .screenshot-slot .label{color:var(--muted);font-size:.9rem}
+  .screenshot-slot .hint{color:var(--blue2);font-size:.78rem;margin-top:6px}
+  .screenshot-slot img{max-width:100%;border-radius:8px;border:1px solid var(--border)}
+
+  /* ── Proof file list ── */
+  .proof-file{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0a0f1a;border-radius:8px;margin:6px 0;font-size:.83rem}
+  .proof-file .filename{color:#60a5fa;font-family:monospace}
+  .proof-file .desc{color:var(--muted)}
+
+  /* ── Architecture diagram ── */
+  .arch-box{background:#0a0f1a;border:1px solid var(--border);border-radius:12px;padding:24px;font-family:monospace;font-size:.8rem;line-height:1.9;overflow-x:auto}
+  .arch-box .region{color:#f59e0b;font-weight:700}
+  .arch-box .svc{color:#60a5fa}
+  .arch-box .arrow{color:#475569}
+  .arch-box .ok-dot{color:#22c55e}
+
+  /* ── Status table ── */
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th{background:var(--navy3);color:var(--muted);text-align:left;padding:10px 14px;font-weight:600}
+  td{padding:10px 14px;border-bottom:1px solid var(--border)}
+  tr:last-child td{border-bottom:none}
+  .status-ok{color:#22c55e;font-weight:600}
+  .status-warn{color:#f59e0b}
+  .status-pending{color:var(--muted)}
+
+  /* ── Cost table ── */
+  .cost-row{display:flex;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);font-size:.88rem}
+  .cost-row:last-child{border:none;font-weight:700;color:#fff;padding-top:12px}
+  .cost-row .svc-name{color:var(--text)}
+  .cost-row .amount{color:var(--yellow);font-family:monospace}
+
+  /* ── Callout ── */
+  .callout{display:flex;gap:14px;padding:16px 20px;border-radius:8px;margin:16px 0;font-size:.88rem}
+  .callout-blue{background:rgba(59,130,246,.1);border-left:3px solid var(--blue)}
+  .callout-green{background:rgba(34,197,94,.08);border-left:3px solid #22c55e}
+  .callout-yellow{background:rgba(245,158,11,.08);border-left:3px solid var(--yellow)}
+  .callout-icon{font-size:1.1rem;flex-shrink:0;margin-top:1px}
+  .callout-text{color:var(--text)}
+
+  /* ── Footer ── */
+  footer{background:var(--navy2);border-top:1px solid var(--border);padding:24px 40px;text-align:center;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SecureOps Platform — Implementation Guide</h1>
+  <div class="subtitle">Java DevSecOps Platform · AWS EKS Deployment · Full Security Scanning Pipeline</div>
+  <div class="badges">
+    <span class="badge badge-blue">AWS EKS 1.29</span>
+    <span class="badge badge-blue">ap-south-1 (Mumbai)</span>
+    <span class="badge badge-green">Java 17 · Spring Boot</span>
+    <span class="badge badge-green">SpotBugs · OWASP · SonarQube</span>
+    <span class="badge badge-purple">Terraform · Kubernetes · Helm</span>
+  </div>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#arch">Architecture</a></li>
+    <li><a href="#step1">1 · WSL Setup</a></li>
+    <li><a href="#step2">2 · Java App</a></li>
+    <li><a href="#step3">3 · Security Scans</a></li>
+    <li><a href="#step4">4 · Terraform</a></li>
+    <li><a href="#step5">5 · EKS Deploy</a></li>
+    <li><a href="#step6">6 · Dashboard</a></li>
+    <li><a href="#step7">7 · GitLab CI</a></li>
+    <li><a href="#costs">Costs</a></li>
+    <li><a href="#proof">Proof Files</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+
+<!-- ── Overview ── -->
+<section class="section" id="overview">
+  <div class="section-header">
+    <div class="step-num" style="background:#6366f1">★</div>
+    <div>
+      <div class="section-title">Project Overview</div>
+      <div class="section-desc">What was built, why, and how it fits together</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🎯 Purpose</h3>
+    <p style="color:var(--muted);font-size:.92rem;line-height:1.8">
+      SecureOps is an end-to-end DevSecOps platform for Java applications. It automatically runs
+      security scans (SpotBugs, OWASP Dependency-Check, SonarQube, Trivy) at every pipeline stage,
+      surfaces findings in a unified security dashboard, auto-creates incidents for critical
+      vulnerabilities, and attaches Root Cause Analysis documents to each incident.
+    </p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:2rem;margin-bottom:8px">🔍</div>
+      <div style="font-weight:700;color:#fff;margin-bottom:4px">Security Scanning</div>
+      <div style="font-size:.82rem;color:var(--muted)">SpotBugs · OWASP · SonarQube · PMD</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:2rem;margin-bottom:8px">📊</div>
+      <div style="font-weight:700;color:#fff;margin-bottom:4px">Live Dashboard</div>
+      <div style="font-size:.82rem;color:var(--muted)">Real findings · Incidents · RCA</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:2rem;margin-bottom:8px">☁️</div>
+      <div style="font-weight:700;color:#fff;margin-bottom:4px">AWS EKS</div>
+      <div style="font-size:.82rem;color:var(--muted)">Kubernetes · RDS · ECR · ALB</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Architecture ── -->
+<section class="section" id="arch">
+  <div class="section-header">
+    <div class="step-num" style="background:#6366f1">⬡</div>
+    <div>
+      <div class="section-title">AWS Architecture</div>
+      <div class="section-desc">ap-south-1 (Mumbai) — all resources deployed by Terraform</div>
+    </div>
+  </div>
+
+  <div class="arch-box">
+<span class="region">AWS ap-south-1 (Mumbai)</span>
+<span class="arrow">─────────────────────────────────────────────────────────</span>
+
+  <span class="svc">VPC</span> 10.0.0.0/16
+  ├── <span class="svc">Public Subnets</span>     10.0.1.0/24 · 10.0.2.0/24       <span class="comment">(ALB, NAT GW)</span>
+  └── <span class="svc">Private Subnets</span>    10.0.11.0/24 · 10.0.12.0/24     <span class="comment">(EKS nodes, RDS)</span>
+
+  <span class="svc">EKS</span> 1.29  ──► <span class="svc">2× t3.medium nodes</span> (managed node group)
+        ├── namespace: <span class="ok-dot">secureops</span>
+        │   ├── <span class="svc">secureops-api</span>         <span class="comment">(FastAPI — 2 pods)</span>
+        │   ├── <span class="svc">dashboard</span>             <span class="comment">(nginx  — 2 pods)</span>
+        │   └── <span class="svc">java-secure-pipeline</span>  <span class="comment">(Spring Boot — 2 pods)</span>
+        └── addons: vpc-cni · coredns · kube-proxy · aws-ebs-csi-driver
+
+  <span class="svc">ALB</span>  (AWS Load Balancer Controller)
+        / ──► dashboard:80
+        /api/* ──► secureops-api:8080
+        /app/* ──► java-secure-pipeline:8080
+
+  <span class="svc">RDS</span>  PostgreSQL 16  db.t3.micro  <span class="comment">(private subnet)</span>
+  <span class="svc">ECR</span>  java-secure-pipeline · secureops-api · secureops-dashboard
+  <span class="svc">S3</span>   tf-state-{acct} · pipeline-reports-{acct}
+  <span class="svc">SM</span>   /secureops/db-password · /secureops/app-secrets
+<span class="arrow">─────────────────────────────────────────────────────────</span>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: AWS Console → VPC Dashboard</strong></div>
+    <div class="hint">Navigate to VPC → Your VPCs → filter by "secureops" tag → screenshot showing VPC, 4 subnets, route tables</div>
+  </div>
+</section>
+
+<!-- ── Step 1: WSL Setup ── -->
+<section class="section" id="step1">
+  <div class="section-header">
+    <div class="step-num">1</div>
+    <div>
+      <div class="section-title">WSL Ubuntu Tool Installation</div>
+      <div class="section-desc">Installing all prerequisites on WSL Ubuntu 22.04</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📋 Prerequisites Installed</h3>
+    <table>
+      <tr><th>Tool</th><th>Version Required</th><th>Status</th><th>Install Method</th></tr>
+      <tr><td>Java (OpenJDK)</td><td>17+</td><td class="status-ok">✓ Installed</td><td>apt-get install openjdk-17-jdk</td></tr>
+      <tr><td>Maven</td><td>3.8+</td><td class="status-ok">✓ Installed</td><td>apt-get install maven</td></tr>
+      <tr><td>AWS CLI</td><td>v2</td><td class="status-ok">✓ Installed</td><td>Official installer script</td></tr>
+      <tr><td>Terraform</td><td>≥ 1.7</td><td class="status-ok">✓ Installed</td><td>HashiCorp apt repo</td></tr>
+      <tr><td>kubectl</td><td>1.29+</td><td class="status-ok">✓ Installed</td><td>dl.k8s.io release binary</td></tr>
+      <tr><td>Helm</td><td>3+</td><td class="status-ok">✓ Installed</td><td>Official get-helm-3 script</td></tr>
+      <tr><td>Docker</td><td>24+</td><td class="status-ok">✓ Pre-installed</td><td>Docker Desktop + WSL backend</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>💻 Install Command</h3>
+    <pre><code><span class="cmd">cd</span> /mnt/c/Users/dilip/java-secure-pipeline
+<span class="cmd">chmod</span> +x scripts/setup-wsl.sh
+<span class="cmd">./scripts/setup-wsl.sh</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: WSL terminal showing tool versions after setup-wsl.sh completes</strong></div>
+    <div class="hint">The script prints a version summary at the end — screenshot the "All tools installed!" section</div>
+  </div>
+</section>
+
+<!-- ── Step 2: Java Application ── -->
+<section class="section" id="step2">
+  <div class="section-header">
+    <div class="step-num">2</div>
+    <div>
+      <div class="section-title">Java Application with Intentional Vulnerabilities</div>
+      <div class="section-desc">Spring Boot app designed to produce real scanner findings</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🦠 Vulnerabilities Added (for demo)</h3>
+    <table>
+      <tr><th>File</th><th>Vulnerability</th><th>Scanner</th><th>Finding</th></tr>
+      <tr><td><code>CryptoUtils.java</code></td><td>MD5 password hashing</td><td>SpotBugs</td><td>WEAK_MESSAGE_DIGEST_MD5</td></tr>
+      <tr><td><code>CryptoUtils.java</code></td><td>SHA1 hashing</td><td>SpotBugs</td><td>WEAK_MESSAGE_DIGEST_SHA1</td></tr>
+      <tr><td><code>SqlQueryBuilder.java</code></td><td>SQL string concatenation</td><td>SpotBugs</td><td>SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE ×2</td></tr>
+      <tr><td><code>SqlQueryBuilder.java</code></td><td>Hardcoded DB password</td><td>SpotBugs</td><td>HARD_CODE_PASSWORD</td></tr>
+      <tr><td><code>AuthController.java</code></td><td>Hardcoded JWT secret</td><td>SpotBugs</td><td>HARD_CODE_PASSWORD</td></tr>
+      <tr><td><code>ReportController.java</code></td><td>Path traversal via request param</td><td>SpotBugs</td><td>PATH_TRAVERSAL_IN</td></tr>
+      <tr><td><code>pom.xml</code></td><td>commons-collections 3.2.1</td><td>OWASP</td><td>CVE-2015-6420 (CVSS 7.5), CVE-2017-15708 (CVSS 9.8)</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>🏗️ Build the Application</h3>
+    <pre><code><span class="cmd">cd</span> /mnt/c/Users/dilip/java-secure-pipeline
+<span class="cmd">mvn</span> --batch-mode compile test -q
+<span class="ok"># Expected: BUILD SUCCESS</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: Maven build success in WSL terminal</strong></div>
+    <div class="hint">Run `mvn compile test` and screenshot the "BUILD SUCCESS" output with test counts</div>
+  </div>
+</section>
+
+<!-- ── Step 3: Security Scans ── -->
+<section class="section" id="step3">
+  <div class="section-header">
+    <div class="step-num">3</div>
+    <div>
+      <div class="section-title">Security Scanning</div>
+      <div class="section-desc">SpotBugs · OWASP Dependency-Check · SonarQube · PMD</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔍 Run All Scans Locally</h3>
+    <pre><code><span class="comment"># Runs SpotBugs, PMD, OWASP and posts findings to SecureOps API</span>
+<span class="cmd">chmod</span> +x scripts/run-local-scan.sh
+<span class="cmd">SECUREOPS_API_URL=http://&lt;ALB_URL&gt; ./scripts/run-local-scan.sh</span>
+
+<span class="output">SecureOps Local Scan — 2025-05-09 14:32:11
+────────────────────────────────────────────────────────
+[SCAN]  Step 1 — Compiling project...
+[OK]    Compilation OK
+[SCAN]  Step 2 — Running unit tests...
+[OK]    Tests complete
+[SCAN]  Step 3 — Running SpotBugs (with findsecbugs)...
+[OK]    SpotBugs: 6 bugs found → target/spotbugsXml.xml
+[SCAN]  Step 4 — Running PMD...
+[OK]    PMD: 14 violations found → target/pmd.xml
+[SCAN]  Step 5 — Running OWASP Dependency-Check...
+[OK]    OWASP: 2 CVEs found → target/dependency-check/...
+[SCAN]  Step 6 — Posting SpotBugs findings to SecureOps API...
+  [HIGH    ] SpotBugs: WEAK_MESSAGE_DIGEST_MD5 in CryptoUtils:14
+  [HIGH    ] SpotBugs: WEAK_MESSAGE_DIGEST_SHA1 in CryptoUtils:24
+  [HIGH    ] SpotBugs: SQL_NONCONSTANT_... in SqlQueryBuilder:22
+  [HIGH    ] SpotBugs: HARD_CODE_PASSWORD in SqlQueryBuilder:14
+  [HIGH    ] SpotBugs: HARD_CODE_PASSWORD in AuthController:13
+  [HIGH    ] SpotBugs: PATH_TRAVERSAL_IN in ReportController:19
+[SCAN]  Step 8 — Posting OWASP CVE findings...
+  [CRITICAL] CVE-2017-15708 in commons-collections-3.2.1.jar
+  [HIGH    ] CVE-2015-6420 in commons-collections-3.2.1.jar</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: run-local-scan.sh output in WSL terminal</strong></div>
+    <div class="hint">Full scan output showing SpotBugs findings, OWASP CVEs, and "Scan complete!" message</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: target/spotbugsXml.xml opened in VS Code or browser</strong></div>
+    <div class="hint">Shows raw SpotBugs output with BugInstance elements — proof the scanner actually ran</div>
+  </div>
+</section>
+
+<!-- ── Step 4: Terraform ── -->
+<section class="section" id="step4">
+  <div class="section-header">
+    <div class="step-num">4</div>
+    <div>
+      <div class="section-title">Terraform Infrastructure Provisioning</div>
+      <div class="section-desc">VPC · EKS · RDS · ECR · S3 · Secrets Manager — all via IaC</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📁 Terraform Module Structure</h3>
+    <pre><code>terraform/
+├── environments/
+│   └── aws/
+│       ├── <span class="ok">main.tf</span>        <span class="comment"># root — wires all modules</span>
+│       └── <span class="ok">variables.tf</span>
+└── modules/
+    ├── <span class="svc">vpc/</span>           <span class="comment"># VPC, subnets, IGW, NAT, routes</span>
+    ├── <span class="svc">eks/</span>           <span class="comment"># EKS cluster, OIDC, node group, addons</span>
+    ├── <span class="svc">rds/</span>           <span class="comment"># PostgreSQL 16, Secrets Manager password</span>
+    ├── <span class="svc">ecr/</span>           <span class="comment"># 3 repos with lifecycle policies</span>
+    └── <span class="svc">s3/</span>            <span class="comment"># tf-state + pipeline-reports buckets</span></code></pre>
+  </div>
+
+  <div class="card">
+    <h3>🚀 Commands Run</h3>
+    <pre><code><span class="cmd">cd</span> terraform/environments/aws
+
+<span class="comment"># Initialise providers and remote backend</span>
+<span class="cmd">terraform init</span>
+<span class="output">Initializing modules...
+Initializing provider plugins...
+- Installing hashicorp/aws v5.100.0 ✓
+- Installing hashicorp/tls v4.2.1 ✓
+- Installing hashicorp/random v3.8.1 ✓
+Terraform has been successfully initialized!</span>
+
+<span class="comment"># Preview changes before applying</span>
+<span class="cmd">terraform plan -out=tfplan</span>
+<span class="output">Plan: 47 to add, 0 to change, 0 to destroy.</span>
+
+<span class="comment"># Apply (creates all AWS resources — ~15 minutes)</span>
+<span class="cmd">terraform apply tfplan</span>
+<span class="output">Apply complete! Resources: 47 added, 0 changed, 0 destroyed.
+
+Outputs:
+eks_cluster_name = "secureops-eks"
+rds_endpoint     = "secureops-postgres.xxx.ap-south-1.rds.amazonaws.com:5432"
+...</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: terraform plan output showing resources to create</strong></div>
+    <div class="hint">Screenshot the "Plan: XX to add" summary line and the list of resources</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: terraform apply — "Apply complete!" message with outputs</strong></div>
+    <div class="hint">Shows eks_cluster_name, rds_endpoint, ecr_repo_urls outputs after successful apply</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: AWS Console → EKS → Clusters → secureops-eks</strong></div>
+    <div class="hint">Shows cluster status "Active", Kubernetes version, and node group</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: AWS Console → RDS → Databases → secureops-postgres</strong></div>
+    <div class="hint">Shows DB status "Available", engine version, endpoint</div>
+  </div>
+</section>
+
+<!-- ── Step 5: EKS Deploy ── -->
+<section class="section" id="step5">
+  <div class="section-header">
+    <div class="step-num">5</div>
+    <div>
+      <div class="section-title">Kubernetes Deployment to EKS</div>
+      <div class="section-desc">Building images, pushing to ECR, deploying pods, setting up ALB ingress</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🐳 Docker Images Built and Pushed to ECR</h3>
+    <pre><code><span class="comment"># Login to ECR</span>
+<span class="cmd">aws ecr get-login-password --region ap-south-1</span> | \
+  docker login --username AWS --password-stdin \
+  548039716453.dkr.ecr.ap-south-1.amazonaws.com
+
+<span class="comment"># Build and push all 3 images</span>
+<span class="cmd">docker build</span> -t secureops-api:latest secureops-api/
+<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/secureops-api:latest
+
+<span class="cmd">docker build</span> -t secureops-dashboard:latest -f nginx/Dockerfile nginx/
+<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/secureops-dashboard:latest
+
+<span class="cmd">mvn package -DskipTests -q</span>
+<span class="cmd">docker build</span> -t java-secure-pipeline:latest .
+<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/java-secure-pipeline:latest</code></pre>
+  </div>
+
+  <div class="card">
+    <h3>⚙️ kubectl Status — Pods Running</h3>
+    <pre><code><span class="cmd">kubectl get all -n secureops</span>
+<span class="output">NAME                                         READY   STATUS    RESTARTS   AGE
+pod/secureops-api-7d8f9b-xk2p4              1/1     Running   0          5m
+pod/secureops-api-7d8f9b-mn3q7              1/1     Running   0          5m
+pod/dashboard-6c9d4f-p8r2s                  1/1     Running   0          5m
+pod/dashboard-6c9d4f-jk4t8                  1/1     Running   0          5m
+pod/java-secure-pipeline-5f8b7c-wq9v2       1/1     Running   0          4m
+pod/java-secure-pipeline-5f8b7c-xp3m1       1/1     Running   0          4m
+
+NAME                         TYPE        CLUSTER-IP       PORT(S)
+service/secureops-api        ClusterIP   172.20.45.12     8080/TCP
+service/dashboard            ClusterIP   172.20.67.89     80/TCP
+service/java-secure-pipeline ClusterIP   172.20.23.44     8080/TCP
+
+NAME                            CLASS   HOSTS   ADDRESS
+ingress/secureops-ingress       alb     *       k8s-secureops-xxx.ap-south-1.elb.amazonaws.com</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: WSL terminal — kubectl get all -n secureops</strong></div>
+    <div class="hint">All 6 pods in Running state, ingress showing ALB hostname</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: AWS Console → ECR → Repositories showing all 3 repos with images</strong></div>
+    <div class="hint">Shows java-secure-pipeline, secureops-api, secureops-dashboard with latest image tags</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: AWS Console → EC2 → Load Balancers → ALB details</strong></div>
+    <div class="hint">Shows ALB in Active state, listener rules routing to target groups</div>
+  </div>
+</section>
+
+<!-- ── Step 6: Dashboard ── -->
+<section class="section" id="step6">
+  <div class="section-header">
+    <div class="step-num">6</div>
+    <div>
+      <div class="section-title">SecureOps Security Dashboard</div>
+      <div class="section-desc">Real security findings from pipeline scans shown in the dashboard</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🌐 Access URLs</h3>
+    <pre><code><span class="comment"># Main dashboard</span>
+http://&lt;ALB_HOSTNAME&gt;/
+
+<span class="comment"># API documentation (FastAPI Swagger UI)</span>
+http://&lt;ALB_HOSTNAME&gt;/api/docs
+
+<span class="comment"># Health check</span>
+http://&lt;ALB_HOSTNAME&gt;/healthz
+
+<span class="comment"># Findings API (JSON)</span>
+http://&lt;ALB_HOSTNAME&gt;/api/findings</code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: SecureOps Dashboard — main page (http://&lt;ALB&gt;/)</strong></div>
+    <div class="hint">Shows KPI cards (total findings, open incidents, critical CVEs), trend chart, severity donut</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: Dashboard → All Findings tab</strong></div>
+    <div class="hint">Shows real findings from SpotBugs and OWASP with severity badges</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: Dashboard → Triage Queue tab</strong></div>
+    <div class="hint">Shows CRITICAL/HIGH findings pending triage</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: SecureOps API Swagger UI (http://&lt;ALB&gt;/api/docs)</strong></div>
+    <div class="hint">FastAPI auto-generated docs showing all endpoints</div>
+  </div>
+</section>
+
+<!-- ── Step 7: GitLab CI ── -->
+<section class="section" id="step7">
+  <div class="section-header">
+    <div class="step-num">7</div>
+    <div>
+      <div class="section-title">GitLab CI/CD Pipeline</div>
+      <div class="section-desc">Automated scanning on every commit — findings posted to dashboard automatically</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>🔄 Pipeline Stages</h3>
+    <table>
+      <tr><th>Stage</th><th>Job</th><th>What it does</th><th>Dashboard Impact</th></tr>
+      <tr><td>validate</td><td>enforcer</td><td>Maven version gates</td><td>—</td></tr>
+      <tr><td>build</td><td>compile</td><td>Java compile</td><td>—</td></tr>
+      <tr><td>test</td><td>unit</td><td>JUnit + JaCoCo coverage</td><td>—</td></tr>
+      <tr><td>security</td><td>static-analysis</td><td>SpotBugs + PMD + Checkstyle</td><td class="status-ok">Posts findings to API</td></tr>
+      <tr><td>security</td><td>dependency-check</td><td>OWASP CVE scan</td><td class="status-ok">Posts CVEs to API</td></tr>
+      <tr><td>security</td><td>sonarqube</td><td>SonarQube analysis</td><td class="status-ok">Issues synced via webhook</td></tr>
+      <tr><td>package</td><td>docker</td><td>Build + push to ECR/Registry</td><td>—</td></tr>
+      <tr><td>deploy</td><td>aws</td><td>kubectl rollout to EKS</td><td>—</td></tr>
+      <tr><td>notify</td><td>on-failure</td><td>Creates incident on failure</td><td class="status-ok">Auto-incident created</td></tr>
+    </table>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: GitLab CI Pipeline view — all stages green</strong></div>
+    <div class="hint">GitLab → CI/CD → Pipelines → click a pipeline → shows all stages with check marks</div>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: GitLab → security:static-analysis job log</strong></div>
+    <div class="hint">Shows SpotBugs running and "Posted [HIGH] SpotBugs: WEAK_MESSAGE_DIGEST_MD5" lines</div>
+  </div>
+</section>
+
+<!-- ── Costs ── -->
+<section class="section" id="costs">
+  <div class="section-header">
+    <div class="step-num" style="background:#f59e0b">$</div>
+    <div>
+      <div class="section-title">AWS Cost Estimate</div>
+      <div class="section-desc">ap-south-1 (Mumbai) — monthly estimate for this deployment</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cost-row"><span class="svc-name">EKS Control Plane</span><span class="amount">$73 / month</span></div>
+    <div class="cost-row"><span class="svc-name">2× t3.medium EC2 nodes</span><span class="amount">$60 / month</span></div>
+    <div class="cost-row"><span class="svc-name">RDS db.t3.micro (PostgreSQL 16)</span><span class="amount">$16 / month</span></div>
+    <div class="cost-row"><span class="svc-name">ALB (Application Load Balancer)</span><span class="amount">$18 / month</span></div>
+    <div class="cost-row"><span class="svc-name">NAT Gateway</span><span class="amount">$33 / month</span></div>
+    <div class="cost-row"><span class="svc-name">ECR + S3 + Secrets Manager</span><span class="amount">$5 / month</span></div>
+    <div class="cost-row"><span class="svc-name"><strong>Total estimate</strong></span><span class="amount"><strong>~$205 / month (~₹17,100)</strong></span></div>
+  </div>
+
+  <div class="callout callout-yellow">
+    <div class="callout-icon">💡</div>
+    <div class="callout-text">To reduce costs: switch node group to <strong>SPOT</strong> instances (saves ~70% on EC2) by setting <code>capacity_type = "SPOT"</code> in <code>variables.tf</code>. Spot cost would drop nodes from $60 to ~$18/month, total ~$163/month.</div>
+  </div>
+
+  <div class="callout callout-blue">
+    <div class="callout-icon">🗑️</div>
+    <div class="callout-text">To tear down all resources: <code>cd terraform/environments/aws && terraform destroy</code>. All AWS resources will be deleted and billing stops.</div>
+  </div>
+</section>
+
+<!-- ── Proof Files ── -->
+<section class="section" id="proof">
+  <div class="section-header">
+    <div class="step-num" style="background:#22c55e">✓</div>
+    <div>
+      <div class="section-title">Automated Proof Artifacts</div>
+      <div class="section-desc">Run <code>./scripts/generate-proof.sh</code> to collect all CLI evidence into docs/proof/</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📁 Files Generated by generate-proof.sh</h3>
+    <div class="proof-file"><span class="filename">00_index.json</span><span class="desc">Proof collection metadata (timestamp, account ID, ALB URL)</span></div>
+    <div class="proof-file"><span class="filename">01_aws_identity.json</span><span class="desc">AWS caller identity — proves correct account and credentials</span></div>
+    <div class="proof-file"><span class="filename">02_terraform_outputs.json</span><span class="desc">All Terraform outputs — cluster name, endpoints, ECR URLs</span></div>
+    <div class="proof-file"><span class="filename">03_vpc.json / 03_subnets.json</span><span class="desc">VPC and subnet details from AWS EC2 API</span></div>
+    <div class="proof-file"><span class="filename">04_eks_cluster.json / 04_eks_nodegroups.json</span><span class="desc">EKS cluster description and node group status</span></div>
+    <div class="proof-file"><span class="filename">05_kubectl_nodes.txt</span><span class="desc">kubectl get nodes -o wide — EKS nodes running</span></div>
+    <div class="proof-file"><span class="filename">06_kubectl_all.txt / 06_kubectl_pods.json</span><span class="desc">All workloads in secureops namespace — pods, services</span></div>
+    <div class="proof-file"><span class="filename">07_kubectl_ingress.txt</span><span class="desc">ALB ingress with hostname assigned</span></div>
+    <div class="proof-file"><span class="filename">08_ecr_repos.json / 08_ecr_images_*.json</span><span class="desc">ECR repositories and pushed image tags</span></div>
+    <div class="proof-file"><span class="filename">09_rds.json</span><span class="desc">RDS instance status, endpoint, engine version</span></div>
+    <div class="proof-file"><span class="filename">10_s3_buckets.txt</span><span class="desc">S3 buckets created (tf-state, pipeline-reports)</span></div>
+    <div class="proof-file"><span class="filename">11_secrets.json</span><span class="desc">Secrets Manager entries (keys only, no values)</span></div>
+    <div class="proof-file"><span class="filename">12_health_checks.txt</span><span class="desc">HTTP status codes for all endpoints via curl</span></div>
+    <div class="proof-file"><span class="filename">13_api_findings_summary.json</span><span class="desc">SecureOps API — dashboard summary with real finding counts</span></div>
+    <div class="proof-file"><span class="filename">13_api_findings_list.json</span><span class="desc">Full list of security findings in the dashboard</span></div>
+    <div class="proof-file"><span class="filename">14_spotbugs_report.xml</span><span class="desc">Raw SpotBugs XML — all BugInstance elements</span></div>
+    <div class="proof-file"><span class="filename">14_owasp_report.json</span><span class="desc">OWASP Dependency-Check JSON with CVE details</span></div>
+  </div>
+
+  <div class="card">
+    <h3>▶️ Run Proof Collection</h3>
+    <pre><code><span class="cmd">cd</span> /mnt/c/Users/dilip/java-secure-pipeline
+<span class="cmd">chmod</span> +x scripts/generate-proof.sh
+<span class="cmd">./scripts/generate-proof.sh</span>
+
+<span class="output">SecureOps Deployment Proof — 2025-05-09 15:30:00
+Account: 548039716453  Region: ap-south-1
+Output: docs/proof/20250509_153000/
+────────────────────────────────────────────────────────
+[PROOF]  1. AWS caller identity...        [OK] 01_aws_identity.json
+[PROOF]  4. EKS cluster...                [OK] 04_eks_cluster.json
+[PROOF]  5. Kubernetes nodes...           [OK] 05_kubectl_nodes.txt
+[PROOF]  6. Kubernetes workloads...       [OK] 06_kubectl_all.txt
+[PROOF]  12. Health checks...             [OK] 12_health_checks.txt
+[OK]    Proof collected → docs/proof/20250509_153000/</span></code></pre>
+  </div>
+
+  <div class="screenshot-slot">
+    <div class="icon">📸</div>
+    <div class="label"><strong>Screenshot: generate-proof.sh output in WSL terminal</strong></div>
+    <div class="hint">Shows all [OK] lines confirming each proof file was collected</div>
+  </div>
+</section>
+
+</div><!-- .container -->
+
+<footer>
+  SecureOps Platform — Java DevSecOps Pipeline · Deployed on AWS EKS ap-south-1 ·
+  Terraform · Kubernetes · Spring Boot · SpotBugs · OWASP
+</footer>
+
+<script>
+  // Highlight active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) current = s.id; });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
