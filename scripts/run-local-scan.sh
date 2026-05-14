@@ -103,8 +103,13 @@ import urllib.request
 import urllib.error
 import sys
 
-API = "${API_URL}"
-PRIORITY_MAP = {"1": "HIGH", "2": "MEDIUM", "3": "LOW", "4": "LOW"}
+API     = "${API_URL}"
+API_KEY = "${SECUREOPS_API_KEY:-}"
+HEADERS = {"Content-Type": "application/json"}
+if API_KEY:
+    HEADERS["X-API-Key"] = API_KEY
+
+PRIORITY_MAP = {"1": "CRITICAL", "2": "HIGH", "3": "MEDIUM", "4": "LOW"}
 
 try:
     tree = ET.parse("${SPOTBUGS_XML}")
@@ -116,42 +121,37 @@ root = tree.getroot()
 posted = 0
 
 for bug in root.findall(".//BugInstance"):
-    priority = bug.get("priority", "3")
-    bug_type = bug.get("type", "UNKNOWN")
-    category = bug.get("category", "CORRECTNESS")
-    severity = PRIORITY_MAP.get(priority, "LOW")
-    if category in ("SECURITY", "MALICIOUS_CODE"):
-        severity = "HIGH" if severity == "LOW" else severity
-
-    clazz_elem = bug.find(".//Class")
-    source_elem = bug.find(".//SourceLine")
-    class_name = clazz_elem.get("classname", "Unknown").split(".")[-1] if clazz_elem is not None else "Unknown"
-    line = int(source_elem.get("start", "0")) if source_elem is not None else 0
-    msg_elem = bug.find("LongMessage") or bug.find("ShortMessage")
-    message = (msg_elem.text or bug_type).strip() if msg_elem is not None else bug_type
+    priority  = bug.get("priority", "3")
+    bug_type  = bug.get("type", "UNKNOWN")
+    src_elem  = bug.find(".//SourceLine")
+    file_path = src_elem.get("sourcepath", "") if src_elem is not None else ""
+    line      = src_elem.get("start", "0")     if src_elem is not None else "0"
+    msg_elem  = bug.find("LongMessage") or bug.find("ShortMessage")
+    message   = (msg_elem.text or bug_type).strip() if msg_elem is not None else bug_type
+    severity  = PRIORITY_MAP.get(priority, "MEDIUM")
 
     finding = {
-        "title": f"SpotBugs: {bug_type}",
-        "description": message,
-        "severity": severity,
-        "source": "spotbugs",
-        "component": class_name,
-        "line": line,
-        "rule": bug_type,
-        "category": category,
-        "status": "OPEN",
+        "finding_id":   f"{bug_type}-{file_path}-{line}",
+        "title":        f"SpotBugs: {bug_type}",
+        "description":  message,
+        "severity":     severity,
+        "scan_type":    "sast",
+        "component":    f"{file_path}:{line}",
+        "file_path":    file_path,
+        "pipeline_id":  "local",
+        "project_name": "java-secure-pipeline",
     }
 
     try:
         req = urllib.request.Request(
             f"{API}/api/findings",
             data=json.dumps(finding).encode(),
-            headers={"Content-Type": "application/json"},
+            headers=HEADERS,
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=5):
             posted += 1
-            print(f"  [{severity:8s}] {bug_type} in {class_name}:{line}")
+            print(f"  [{severity:8s}] {bug_type} in {file_path}:{line}")
     except urllib.error.URLError as ex:
         print(f"  POST failed ({bug_type}): {ex}")
 
@@ -169,7 +169,12 @@ import urllib.request
 import urllib.error
 import sys
 
-API = "${API_URL}"
+API     = "${API_URL}"
+API_KEY = "${SECUREOPS_API_KEY:-}"
+HEADERS = {"Content-Type": "application/json"}
+if API_KEY:
+    HEADERS["X-API-Key"] = API_KEY
+
 PRIORITY_MAP = {"1": "CRITICAL", "2": "HIGH", "3": "MEDIUM", "4": "LOW", "5": "LOW"}
 
 try:
@@ -182,31 +187,31 @@ root = tree.getroot()
 posted = 0
 
 for file_elem in root.findall(".//file"):
-    filename = file_elem.get("name", "").split("\\")[-1].split("/")[-1]
+    filepath = file_elem.get("name", "")
+    filename = filepath.split("\\")[-1].split("/")[-1]
     for violation in file_elem.findall("violation"):
         priority = violation.get("priority", "3")
-        rule = violation.get("rule", "UNKNOWN")
-        ruleset = violation.get("ruleset", "")
-        line = int(violation.get("beginline", "0"))
-        message = (violation.text or rule).strip()
+        rule     = violation.get("rule", "UNKNOWN")
+        line     = violation.get("beginline", "0")
+        message  = (violation.text or rule).strip()
 
         finding = {
-            "title": f"PMD: {rule}",
-            "description": message,
-            "severity": PRIORITY_MAP.get(priority, "MEDIUM"),
-            "source": "pmd",
-            "component": filename,
-            "line": line,
-            "rule": rule,
-            "category": ruleset,
-            "status": "OPEN",
+            "finding_id":   f"PMD-{rule}-{filename}-{line}",
+            "title":        f"PMD: {rule}",
+            "description":  message,
+            "severity":     PRIORITY_MAP.get(priority, "MEDIUM"),
+            "scan_type":    "sast",
+            "component":    filename,
+            "file_path":    filepath,
+            "pipeline_id":  "local",
+            "project_name": "java-secure-pipeline",
         }
 
         try:
             req = urllib.request.Request(
                 f"{API}/api/findings",
                 data=json.dumps(finding).encode(),
-                headers={"Content-Type": "application/json"},
+                headers=HEADERS,
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=5):
@@ -227,17 +232,17 @@ import urllib.request
 import urllib.error
 import sys
 
-API = "${API_URL}"
+API     = "${API_URL}"
+API_KEY = "${SECUREOPS_API_KEY:-}"
+HEADERS = {"Content-Type": "application/json"}
+if API_KEY:
+    HEADERS["X-API-Key"] = API_KEY
 
 def cvss_to_severity(score):
-    if score is None:
-        return "MEDIUM"
-    if score >= 9.0:
-        return "CRITICAL"
-    if score >= 7.0:
-        return "HIGH"
-    if score >= 4.0:
-        return "MEDIUM"
+    if score is None: return "MEDIUM"
+    if score >= 9.0:  return "CRITICAL"
+    if score >= 7.0:  return "HIGH"
+    if score >= 4.0:  return "MEDIUM"
     return "LOW"
 
 try:
@@ -252,40 +257,37 @@ posted = 0
 for dep in report.get("dependencies", []):
     dep_name = dep.get("fileName", "unknown")
     for vuln in dep.get("vulnerabilities", []):
-        cve_id = vuln.get("name", "CVE-UNKNOWN")
+        cve_id      = vuln.get("name", "CVE-UNKNOWN")
         description = vuln.get("description", "Vulnerable dependency")[:500]
-
-        cvss = None
-        cvss3 = vuln.get("cvssv3")
-        if isinstance(cvss3, dict):
-            cvss = cvss3.get("baseScore")
+        cvss        = None
+        cvss3       = vuln.get("cvssv3")
+        if isinstance(cvss3, dict): cvss = cvss3.get("baseScore")
         if cvss is None:
             cvss2 = vuln.get("cvssv2")
-            if isinstance(cvss2, dict):
-                cvss = cvss2.get("score")
+            if isinstance(cvss2, dict): cvss = cvss2.get("score")
+        sev = cvss_to_severity(cvss)
 
         finding = {
-            "title": cve_id,
-            "description": description,
-            "severity": cvss_to_severity(cvss),
-            "source": "owasp",
-            "component": dep_name,
-            "cvss_score": cvss,
-            "rule": cve_id,
-            "category": "DEPENDENCY",
-            "status": "OPEN",
+            "finding_id":   cve_id,
+            "title":        cve_id,
+            "description":  description,
+            "severity":     sev,
+            "scan_type":    "owasp",
+            "component":    dep_name,
+            "cvss_score":   cvss,
+            "pipeline_id":  "local",
+            "project_name": "java-secure-pipeline",
         }
 
         try:
             req = urllib.request.Request(
                 f"{API}/api/findings",
                 data=json.dumps(finding).encode(),
-                headers={"Content-Type": "application/json"},
+                headers=HEADERS,
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=5):
                 posted += 1
-                sev = finding["severity"]
                 print(f"  [{sev:8s}] {cve_id} in {dep_name}")
         except urllib.error.URLError as ex:
             print(f"  POST failed ({cve_id}): {ex}")

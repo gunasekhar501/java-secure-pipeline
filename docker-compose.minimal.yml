@@ -1,0 +1,83 @@
+# ══════════════════════════════════════════════════════════════
+#  SecureOps — Minimal Stack
+#  Spins up ONLY the three services needed for a live dashboard:
+#    postgres · secureops-api · dashboard (nginx)
+#
+#  Start:   docker compose -f docker-compose.minimal.yml up -d
+#  Stop:    docker compose -f docker-compose.minimal.yml down
+#  Logs:    docker compose -f docker-compose.minimal.yml logs -f
+#
+#  Dashboard: http://localhost:8081
+#  API docs:  http://localhost:8080/docs
+# ══════════════════════════════════════════════════════════════
+
+version: '3.9'
+
+networks:
+  secureops-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+
+services:
+
+  # ── PostgreSQL ────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: secureops-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-secureops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secureops_secret}
+      POSTGRES_DB:       secureops
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [secureops-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-secureops}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── SecureOps FastAPI backend ─────────────────────────────────
+  secureops-api:
+    build:
+      context: ./secureops-api
+      dockerfile: Dockerfile
+    container_name: secureops-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL:      postgresql://${POSTGRES_USER:-secureops}:${POSTGRES_PASSWORD:-secureops_secret}@postgres:5432/secureops
+      SECUREOPS_API_KEY: ${SECUREOPS_API_KEY:-}
+      ALLOWED_ORIGINS:   "http://localhost:8081,http://localhost:80"
+    ports:
+      - "8080:8080"
+    networks: [secureops-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ── Dashboard (nginx) ─────────────────────────────────────────
+  dashboard:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: secureops-dashboard
+    restart: unless-stopped
+    depends_on:
+      secureops-api:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+    networks: [secureops-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3

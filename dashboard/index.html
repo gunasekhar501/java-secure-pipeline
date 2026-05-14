@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Security & Quality Dashboard</title>
+  <title>SecureOps — Security Dashboard</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -32,7 +32,6 @@
       padding: 24px 20px 48px;
     }
 
-    /* ── Header ── */
     header {
       display: flex;
       align-items: center;
@@ -45,6 +44,8 @@
     }
     .header-left h1 { font-size: 1.25rem; font-weight: 600; }
     .header-left p  { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
 
     .badge {
       display: inline-flex;
@@ -60,11 +61,23 @@
     .badge.pass { background: var(--pass-glow); color: #3fb950; border: 1px solid #238636; }
     .badge.fail { background: var(--fail-glow); color: #f85149; border: 1px solid #da3633; }
     .badge.warn { background: var(--warn-glow); color: #e3b341; border: 1px solid #9e6a03; }
+    .badge.info { background: #1f6feb22; color: #79c0ff; border: 1px solid #1f6feb; }
 
-    /* ── Layout ── */
+    .refresh-btn {
+      background: #21262d;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .refresh-btn:hover { background: #30363d; }
+
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 14px;
       margin-bottom: 24px;
     }
@@ -75,7 +88,6 @@
       margin-bottom: 24px;
     }
 
-    /* ── Stat cards ── */
     .stat-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -91,23 +103,29 @@
       height: 3px;
       background: var(--accent);
     }
-    .stat-card.pass-card::before { background: var(--pass); }
-    .stat-card.fail-card::before { background: var(--fail); }
-    .stat-card.warn-card::before { background: var(--warn); }
+    .stat-card.critical-card::before { background: #da3633; }
+    .stat-card.high-card::before     { background: #e06c00; }
+    .stat-card.medium-card::before   { background: #e3b341; }
+    .stat-card.low-card::before      { background: #3fb950; }
+    .stat-card.incident-card::before { background: #8957e5; }
+    .stat-card.total-card::before    { background: var(--accent); }
 
     .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
     .stat-value { font-size: 2rem; font-weight: 700; margin: 6px 0 2px; line-height: 1; }
-    .stat-value.pass { color: #3fb950; }
-    .stat-value.fail { color: #f85149; }
-    .stat-value.warn { color: #e3b341; }
-    .stat-sub   { font-size: 0.75rem; color: var(--muted); }
+    .stat-value.critical { color: #f85149; }
+    .stat-value.high     { color: #ffa657; }
+    .stat-value.medium   { color: #e3b341; }
+    .stat-value.low      { color: #3fb950; }
+    .stat-value.incident { color: #bc8cff; }
+    .stat-value.total    { color: var(--accent2); }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); }
 
-    /* ── Panel ── */
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
+      margin-bottom: 20px;
     }
     .panel-header {
       display: flex;
@@ -118,37 +136,34 @@
       font-size: 0.85rem;
       font-weight: 600;
     }
-    .panel-header .icon { font-size: 1rem; margin-right: 8px; }
 
-    /* ── Gate list ── */
-    .gate-list { list-style: none; }
-    .gate-item {
+    .filter-bar {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 18px;
+      gap: 8px;
+      padding: 10px 18px;
       border-bottom: 1px solid var(--border);
-      font-size: 0.83rem;
-      transition: background .15s;
+      flex-wrap: wrap;
     }
-    .gate-item:last-child { border-bottom: none; }
-    .gate-item:hover { background: #ffffff08; }
-
-    .dot {
-      width: 10px; height: 10px;
-      border-radius: 50%;
-      flex-shrink: 0;
+    .filter-btn {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      transition: all .15s;
     }
-    .dot.pass { background: #3fb950; box-shadow: 0 0 6px #3fb95088; }
-    .dot.fail { background: #f85149; box-shadow: 0 0 6px #f8514988; }
-    .dot.warn { background: #e3b341; box-shadow: 0 0 6px #e3b34188; }
+    .filter-btn:hover   { border-color: var(--accent2); color: var(--accent2); }
+    .filter-btn.active  { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filter-btn.CRITICAL { border-color: #da3633; color: #f85149; }
+    .filter-btn.CRITICAL.active { background: #da3633; color: #fff; }
+    .filter-btn.HIGH { border-color: #e06c00; color: #ffa657; }
+    .filter-btn.HIGH.active { background: #e06c00; color: #fff; }
 
-    .gate-name { flex: 1; }
-    .gate-meta { color: var(--muted); font-size: 0.76rem; text-align: right; }
-
-    /* ── CVE table ── */
-    .cve-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-    .cve-table th {
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th {
       padding: 10px 16px;
       text-align: left;
       font-size: 0.7rem;
@@ -158,19 +173,23 @@
       background: #0d111788;
       border-bottom: 1px solid var(--border);
     }
-    .cve-table td {
+    td {
       padding: 10px 16px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .cve-table tr:last-child td { border-bottom: none; }
-    .cve-table tr:hover td { background: #ffffff06; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #ffffff06; }
 
     .severity {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 4px;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: .3px;
     }
@@ -179,68 +198,93 @@
     .severity.MEDIUM   { background: #4d3a0080; color: #e3b341; border: 1px solid #6e500080; }
     .severity.LOW      { background: #1a2b4a80; color: #79c0ff; border: 1px solid #1f6feb80; }
 
-    /* ── Coverage bar ── */
-    .metric-row {
+    .scan-type {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      background: #21262d;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .status-pill.new       { background: #1f6feb22; color: #79c0ff; border: 1px solid #1f6feb44; }
+    .status-pill.triaging  { background: #e3b34122; color: #e3b341; border: 1px solid #e3b34144; }
+    .status-pill.resolved  { background: #3fb95022; color: #3fb950; border: 1px solid #3fb95044; }
+    .status-pill.open      { background: #f8514922; color: #f85149; border: 1px solid #f8514944; }
+    .status-pill.closed    { background: #30363d; color: var(--muted); border: 1px solid var(--border); }
+
+    .empty-state {
+      padding: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .empty-icon { font-size: 2rem; margin-bottom: 10px; }
+
+    .loading {
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent2);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .api-error {
+      padding: 14px 18px;
+      background: var(--fail-glow);
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: #f85149;
+    }
+
+    .incident-row {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 18px;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 18px;
       border-bottom: 1px solid var(--border);
       font-size: 0.82rem;
     }
-    .metric-row:last-child { border-bottom: none; }
-    .metric-name { width: 130px; flex-shrink: 0; color: var(--muted); font-size: 0.78rem; }
-    .bar-track {
-      flex: 1;
-      height: 6px;
-      background: #30363d;
-      border-radius: 3px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 3px;
-      background: linear-gradient(90deg, #1f6feb, #388bfd);
-      transition: width .6s ease;
-    }
-    .bar-fill.green  { background: linear-gradient(90deg, #238636, #3fb950); }
-    .bar-fill.yellow { background: linear-gradient(90deg, #9e6a03, #e3b341); }
-    .bar-fill.red    { background: linear-gradient(90deg, #da3633, #f85149); }
-    .metric-pct { width: 42px; text-align: right; font-weight: 600; font-size: 0.8rem; }
+    .incident-row:last-child { border-bottom: none; }
+    .inc-id { font-family: monospace; color: var(--accent2); font-size: 0.78rem; width: 72px; flex-shrink: 0; }
+    .inc-body { flex: 1; min-width: 0; }
+    .inc-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inc-meta  { color: var(--muted); font-size: 0.73rem; margin-top: 2px; }
 
-    /* ── Pipeline timeline ── */
-    .timeline { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
-    .tl-step {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      font-size: 0.82rem;
+    .scan-breakdown {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      padding: 16px 18px;
     }
-    .tl-icon {
-      width: 26px; height: 26px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.75rem;
-      flex-shrink: 0;
-      margin-top: 1px;
+    .scan-item {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
     }
-    .tl-icon.pass { background: var(--pass-glow); border: 1.5px solid var(--pass); color: #3fb950; }
-    .tl-icon.fail { background: var(--fail-glow); border: 1.5px solid var(--fail); color: #f85149; }
-    .tl-icon.warn { background: var(--warn-glow); border: 1.5px solid var(--warn); color: #e3b341; }
-    .tl-icon.running { background: #1f6feb22; border: 1.5px solid #1f6feb; color: #79c0ff; animation: pulse 1.2s infinite; }
+    .scan-item-count { font-size: 1.6rem; font-weight: 700; color: var(--accent2); }
+    .scan-item-label { font-size: 0.72rem; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .5px; }
 
-    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
-
-    .tl-body { flex: 1; }
-    .tl-name { font-weight: 600; }
-    .tl-time { color: var(--muted); font-size: 0.73rem; }
-    .tl-connector {
-      width: 2px; height: 10px;
-      background: var(--border);
-      margin-left: 12px;
-    }
-
-    /* ── Footer ── */
     footer {
       margin-top: 32px;
       text-align: center;
@@ -250,409 +294,293 @@
       padding-top: 20px;
     }
 
-    /* ── Responsive ── */
     @media (max-width: 600px) {
       .grid-2 { grid-template-columns: 1fr; }
     }
 
-    /* ── Tabs (CVE / Suppressions) ── */
-    .tabs { display: flex; border-bottom: 1px solid var(--border); }
-    .tab {
-      padding: 10px 18px;
-      font-size: 0.8rem;
-      cursor: pointer;
-      color: var(--muted);
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      user-select: none;
+    .pulse-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #3fb950;
+      box-shadow: 0 0 6px #3fb950;
+      animation: pulsedot 2s infinite;
+      margin-right: 4px;
     }
-    .tab.active { color: var(--accent2); border-color: var(--accent2); }
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
+    @keyframes pulsedot { 0%,100%{opacity:1;} 50%{opacity:.3;} }
   </style>
 </head>
 <body>
 
-<!-- ── Header ── -->
 <header>
   <div class="header-left">
-    <h1>Security &amp; Quality Dashboard</h1>
-    <p>java-secure-pipeline · branch: <strong>main</strong> · run #142 · 06 May 2026 09:14 UTC</p>
+    <h1>&#128737; SecureOps — Security Dashboard</h1>
+    <p id="last-updated">java-secure-pipeline &middot; loading&hellip;</p>
   </div>
-  <span class="badge pass">&#10003; All Gates Passed</span>
+  <div class="header-right">
+    <span id="api-status" class="badge info"><span class="spinner"></span> Connecting</span>
+    <button class="refresh-btn" onclick="loadAll()">&#8635; Refresh</button>
+  </div>
 </header>
 
-<!-- ── Summary stats ── -->
+<!-- Summary stat cards -->
 <div class="grid-4">
-  <div class="stat-card pass-card">
-    <div class="stat-label">Coverage</div>
-    <div class="stat-value pass">87%</div>
-    <div class="stat-sub">Threshold: 80%</div>
+  <div class="stat-card critical-card">
+    <div class="stat-label">Critical</div>
+    <div class="stat-value critical" id="count-critical">—</div>
+    <div class="stat-sub">findings</div>
   </div>
-  <div class="stat-card pass-card">
-    <div class="stat-label">CVEs Found</div>
-    <div class="stat-value pass">0</div>
-    <div class="stat-sub">CVSS ≥ 7 · 0 suppressed</div>
+  <div class="stat-card high-card">
+    <div class="stat-label">High</div>
+    <div class="stat-value high" id="count-high">—</div>
+    <div class="stat-sub">findings</div>
   </div>
-  <div class="stat-card pass-card">
-    <div class="stat-label">Security Rating</div>
-    <div class="stat-value pass">A</div>
-    <div class="stat-sub">SonarQube</div>
+  <div class="stat-card medium-card">
+    <div class="stat-label">Medium</div>
+    <div class="stat-value medium" id="count-medium">—</div>
+    <div class="stat-sub">findings</div>
   </div>
-  <div class="stat-card pass-card">
-    <div class="stat-label">PMD Violations</div>
-    <div class="stat-value pass">0</div>
-    <div class="stat-sub">0 SpotBugs · 0 Checkstyle</div>
+  <div class="stat-card low-card">
+    <div class="stat-label">Low</div>
+    <div class="stat-value low" id="count-low">—</div>
+    <div class="stat-sub">findings</div>
   </div>
-</div>
-
-<!-- ── Main two-column area ── -->
-<div class="grid-2">
-
-  <!-- Quality Gates -->
-  <div class="panel">
-    <div class="panel-header">
-      <span><span class="icon">🛡️</span>Quality &amp; Security Gates</span>
-      <span class="badge pass">7 / 7 Passed</span>
-    </div>
-    <ul class="gate-list">
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">Build &amp; Unit Tests</span>
-        <span class="gate-meta">42s · 5 tests · 0 failures</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">JaCoCo Coverage Gate</span>
-        <span class="gate-meta">Line 87% · Branch 81%</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">Checkstyle</span>
-        <span class="gate-meta">0 violations</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">PMD + CPD</span>
-        <span class="gate-meta">0 violations · 0 duplicates</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">SpotBugs + find-sec-bugs</span>
-        <span class="gate-meta">0 bugs · 0 security issues</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">OWASP Dependency Check</span>
-        <span class="gate-meta">0 CVEs (CVSS ≥ 7)</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">Trivy Container Scan</span>
-        <span class="gate-meta">0 CRITICAL · 0 HIGH</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">SonarQube Enterprise Gate</span>
-        <span class="gate-meta">Passed · A/A/A ratings</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">CodeQL SAST</span>
-        <span class="gate-meta">0 alerts · security-extended</span>
-      </li>
-    </ul>
+  <div class="stat-card total-card">
+    <div class="stat-label">Total Findings</div>
+    <div class="stat-value total" id="count-total">—</div>
+    <div class="stat-sub" id="count-new-sub">— new</div>
   </div>
-
-  <!-- Pipeline Timeline -->
-  <div class="panel">
-    <div class="panel-header">
-      <span><span class="icon">⚡</span>Pipeline Run #142</span>
-      <span style="color:var(--muted);font-size:0.78rem;">Total: 4m 37s</span>
-    </div>
-    <div class="timeline">
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">Build &amp; Unit Tests</div>
-          <div class="tl-time">42s</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">Code Quality Gate</div>
-          <div class="tl-time">58s · Checkstyle, PMD, SpotBugs</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">OWASP Dependency Check</div>
-          <div class="tl-time">1m 12s · 0 CVEs ≥ CVSS 7</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">Trivy Container Scan</div>
-          <div class="tl-time">34s · eclipse-temurin:17-jre-alpine</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">SonarQube Analysis + Gate</div>
-          <div class="tl-time">48s · Enterprise Gate: Passed</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">CodeQL SAST</div>
-          <div class="tl-time">23s · security-extended</div>
-        </div>
-      </div>
-      <div class="tl-connector"></div>
-      <div class="tl-step">
-        <div class="tl-icon pass">✓</div>
-        <div class="tl-body">
-          <div class="tl-name">All Gates Pass — Merge Unblocked</div>
-          <div class="tl-time">4m 37s total</div>
-        </div>
-      </div>
-    </div>
+  <div class="stat-card incident-card">
+    <div class="stat-label">Open Incidents</div>
+    <div class="stat-value incident" id="count-incidents">—</div>
+    <div class="stat-sub" id="count-resolved-sub">— resolved</div>
   </div>
 </div>
 
-<!-- ── Coverage metrics + CVE detail ── -->
-<div class="grid-2">
-
-  <!-- Coverage metrics -->
-  <div class="panel">
-    <div class="panel-header">
-      <span><span class="icon">📊</span>SonarQube Metrics</span>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Line Coverage</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:87%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">87%</div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Branch Coverage</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:81%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">81%</div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Duplication</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:1.2%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">1.2%</div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Complexity</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:22%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">22</div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Code Smells</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:4%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">2</div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-name">Tech Debt</div>
-      <div class="bar-track"><div class="bar-fill green" style="width:6%"></div></div>
-      <div class="metric-pct" style="color:#3fb950">8m</div>
-    </div>
-    <div class="metric-row" style="background:#0d111744">
-      <div class="metric-name" style="color:var(--text);font-weight:600">Security Rating</div>
-      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
-      <div class="metric-pct" style="color:#3fb950">●</div>
-    </div>
-    <div class="metric-row" style="background:#0d111744">
-      <div class="metric-name" style="color:var(--text);font-weight:600">Reliability</div>
-      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
-      <div class="metric-pct" style="color:#3fb950">●</div>
-    </div>
-    <div class="metric-row" style="background:#0d111744">
-      <div class="metric-name" style="color:var(--text);font-weight:600">Maintainability</div>
-      <div style="flex:1;font-size:0.82rem;color:#3fb950;font-weight:700">A</div>
-      <div class="metric-pct" style="color:#3fb950">●</div>
-    </div>
-  </div>
-
-  <!-- CVE Detail -->
-  <div class="panel">
-    <div class="panel-header"><span><span class="icon">🔍</span>Dependency Vulnerability Detail</span></div>
-    <div class="tabs">
-      <div class="tab active" onclick="switchTab(this,'tab-found')">Found (0)</div>
-      <div class="tab" onclick="switchTab(this,'tab-suppressed')">Suppressed (0)</div>
-      <div class="tab" onclick="switchTab(this,'tab-all')">All Scanned</div>
-    </div>
-
-    <div id="tab-found" class="tab-pane active">
-      <div style="padding:32px;text-align:center;color:var(--muted);font-size:0.85rem">
-        <div style="font-size:2rem;margin-bottom:8px">✅</div>
-        No vulnerabilities with CVSS ≥ 7 found.<br/>
-        <span style="font-size:0.75rem">Run weekly scan for CVSS ≥ 4 audit.</span>
-      </div>
-    </div>
-
-    <div id="tab-suppressed" class="tab-pane">
-      <div style="padding:32px;text-align:center;color:var(--muted);font-size:0.85rem">
-        No suppressions configured.<br/>
-        <span style="font-size:0.75rem">Add to config/owasp-suppressions.xml with mandatory justification.</span>
-      </div>
-    </div>
-
-    <div id="tab-all" class="tab-pane">
-      <table class="cve-table">
-        <thead>
-          <tr>
-            <th>Dependency</th>
-            <th>Version</th>
-            <th>CVSS</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>spring-boot-starter-web</td>
-            <td>3.2.2</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-          <tr>
-            <td>spring-boot-starter-security</td>
-            <td>3.2.2</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-          <tr>
-            <td>spring-boot-starter-validation</td>
-            <td>3.2.2</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-          <tr>
-            <td>jackson-databind</td>
-            <td>2.16.1</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-          <tr>
-            <td>logback-classic</td>
-            <td>1.4.14</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-          <tr>
-            <td>tomcat-embed-core</td>
-            <td>10.1.18</td>
-            <td>—</td>
-            <td><span class="badge pass" style="padding:2px 8px;font-size:0.68rem">Clean</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- ── Simulated failure view (toggle) ── -->
-<div class="panel" style="margin-bottom:24px">
+<!-- Scan type breakdown -->
+<div class="panel">
   <div class="panel-header">
-    <span><span class="icon">🔴</span>Simulated Gate Failure (example)</span>
-    <button onclick="toggleFailure()" id="toggleBtn"
-      style="background:#21262d;border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:6px;font-size:0.78rem;cursor:pointer">
-      Show Failure Example
-    </button>
+    <span>&#128269; Findings by Scanner</span>
+    <span id="breakdown-total" style="color:var(--muted);font-size:0.78rem"></span>
   </div>
-  <div id="failurePanel" style="display:none">
-    <ul class="gate-list">
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">Build &amp; Unit Tests</span>
-        <span class="gate-meta">Passed</span>
-      </li>
-      <li class="gate-item" style="background:#da363310">
-        <span class="dot fail"></span>
-        <span class="gate-name">JaCoCo Coverage Gate</span>
-        <span class="gate-meta" style="color:#f85149">Line 62% &lt; 80% threshold</span>
-      </li>
-      <li class="gate-item" style="background:#da363310">
-        <span class="dot fail"></span>
-        <span class="gate-name">OWASP Dependency Check</span>
-        <span class="gate-meta" style="color:#f85149">2 CVEs found — CVSS 9.8, 8.1</span>
-      </li>
-      <li class="gate-item" style="background:#9e6a0310">
-        <span class="dot warn"></span>
-        <span class="gate-name">SpotBugs</span>
-        <span class="gate-meta" style="color:#e3b341">1 MEDIUM security issue</span>
-      </li>
-      <li class="gate-item">
-        <span class="dot pass"></span>
-        <span class="gate-name">Checkstyle / PMD</span>
-        <span class="gate-meta">Passed</span>
-      </li>
-    </ul>
-    <div style="padding:10px 18px;background:#da363318;border-top:1px solid var(--border);font-size:0.8rem;color:#f85149">
-      ⛔ Merge blocked — 3 gate(s) failed. Fix coverage, update vulnerable dependencies, and resolve SpotBugs finding.
-    </div>
-    <!-- CVE detail table for failure -->
-    <table class="cve-table" style="margin-top:0">
-      <thead>
-        <tr><th>CVE</th><th>Dependency</th><th>CVSS</th><th>Severity</th><th>Fix</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td style="color:#79c0ff;font-family:monospace">CVE-2023-34462</td>
-          <td>netty-handler 4.1.86</td>
-          <td style="color:#ffa198;font-weight:700">9.8</td>
-          <td><span class="severity CRITICAL">CRITICAL</span></td>
-          <td style="color:#3fb950">→ 4.1.94.Final</td>
-        </tr>
-        <tr>
-          <td style="color:#79c0ff;font-family:monospace">CVE-2023-44487</td>
-          <td>tomcat-embed 10.1.4</td>
-          <td style="color:#ffa657;font-weight:700">8.1</td>
-          <td><span class="severity HIGH">HIGH</span></td>
-          <td style="color:#3fb950">→ 10.1.14</td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="scan-breakdown" id="scan-breakdown">
+    <div class="loading"><span class="spinner"></span> Loading&hellip;</div>
+  </div>
+</div>
+
+<!-- Findings table -->
+<div class="panel">
+  <div class="panel-header">
+    <span>&#128272; Security Findings</span>
+    <span id="findings-count-label" style="color:var(--muted);font-size:0.78rem"></span>
+  </div>
+  <div class="filter-bar" id="filter-bar">
+    <button class="filter-btn active" data-filter="ALL" onclick="setFilter(this,'ALL')">All</button>
+    <button class="filter-btn CRITICAL" data-filter="CRITICAL" onclick="setFilter(this,'CRITICAL')">Critical</button>
+    <button class="filter-btn HIGH"     data-filter="HIGH"     onclick="setFilter(this,'HIGH')">High</button>
+    <button class="filter-btn"          data-filter="MEDIUM"   onclick="setFilter(this,'MEDIUM')">Medium</button>
+    <button class="filter-btn"          data-filter="LOW"      onclick="setFilter(this,'LOW')">Low</button>
+    <button class="filter-btn"          data-filter="new"      onclick="setFilter(this,'new','status')">New</button>
+  </div>
+  <div id="findings-table-wrap">
+    <div class="loading"><span class="spinner"></span> Loading findings&hellip;</div>
+  </div>
+</div>
+
+<!-- Open Incidents -->
+<div class="panel">
+  <div class="panel-header">
+    <span>&#128680; Incidents</span>
+    <span id="incidents-count-label" style="color:var(--muted);font-size:0.78rem"></span>
+  </div>
+  <div id="incidents-list">
+    <div class="loading"><span class="spinner"></span> Loading incidents&hellip;</div>
   </div>
 </div>
 
 <footer>
-  java-secure-pipeline · Java 17 · SpotBugs + find-sec-bugs · PMD · Checkstyle · OWASP DC · Trivy · SonarQube · CodeQL
+  SecureOps &middot; java-secure-pipeline &middot; SpotBugs &middot; OWASP &middot; Trivy &middot; SonarQube &middot; CodeQL
+  &nbsp;&middot;&nbsp; <span class="pulse-dot"></span> Live &mdash; auto-refreshes every 60s
 </footer>
 
 <script>
-  function switchTab(el, paneId) {
-    el.closest('.panel').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    el.closest('.panel').querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    el.classList.add('active');
-    document.getElementById(paneId).classList.add('active');
+  const API = '';   // relative — nginx proxies /api/* to secureops-api:8080
+
+  let allFindings = [];
+  let currentFilter = { field: 'severity', value: 'ALL' };
+
+  // ── Fetch helpers ──────────────────────────────────────────────
+  async function get(path) {
+    const r = await fetch(API + path);
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    return r.json();
   }
 
-  function toggleFailure() {
-    const panel = document.getElementById('failurePanel');
-    const btn   = document.getElementById('toggleBtn');
-    const shown = panel.style.display !== 'none';
-    panel.style.display = shown ? 'none' : 'block';
-    btn.textContent = shown ? 'Show Failure Example' : 'Hide Failure Example';
+  // ── Main load ──────────────────────────────────────────────────
+  async function loadAll() {
+    try {
+      const [summary, findings, incidents] = await Promise.all([
+        get('/api/dashboard/summary'),
+        get('/api/findings'),
+        get('/api/incidents'),
+      ]);
+
+      renderSummary(summary);
+      allFindings = findings;
+      renderFindings(findings);
+      renderIncidents(incidents);
+      renderBreakdown(findings);
+
+      document.getElementById('api-status').className = 'badge pass';
+      document.getElementById('api-status').innerHTML = '&#10003; Live';
+      document.getElementById('last-updated').textContent =
+        `java-secure-pipeline · last updated ${new Date().toLocaleTimeString()}`;
+    } catch (e) {
+      document.getElementById('api-status').className = 'badge fail';
+      document.getElementById('api-status').innerHTML = '&#9888; API unreachable';
+      console.error('SecureOps API error:', e);
+    }
   }
 
-  // Animate bars on load
-  document.querySelectorAll('.bar-fill').forEach(bar => {
-    const w = bar.style.width;
-    bar.style.width = '0';
-    setTimeout(() => bar.style.width = w, 100);
-  });
+  // ── Summary cards ──────────────────────────────────────────────
+  function renderSummary(s) {
+    const f = s.findings || {};
+    const i = s.incidents || {};
+    setText('count-critical', f.critical ?? 0);
+    setText('count-high',     f.high     ?? 0);
+    setText('count-medium',   f.medium   ?? 0);
+    setText('count-low',      f.low      ?? 0);
+    setText('count-total',    f.total    ?? 0);
+    setText('count-new-sub',  `${f.new ?? 0} new`);
+    setText('count-incidents', i.open    ?? 0);
+    setText('count-resolved-sub', `${i.resolved ?? 0} resolved`);
+  }
+
+  // ── Scan breakdown ─────────────────────────────────────────────
+  function renderBreakdown(findings) {
+    const counts = {};
+    findings.forEach(f => {
+      const t = f.scan_type || 'unknown';
+      counts[t] = (counts[t] || 0) + 1;
+    });
+    const labels = { owasp: 'OWASP DC', sast: 'SpotBugs/SAST', container: 'Trivy', sonar: 'SonarQube', pipeline: 'Pipeline' };
+    const wrap = document.getElementById('scan-breakdown');
+    if (!Object.keys(counts).length) {
+      wrap.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128269;</div>No scan results yet. Run <code>./scripts/run-local-scan.sh</code></div>';
+      return;
+    }
+    wrap.innerHTML = Object.entries(counts)
+      .sort((a,b) => b[1]-a[1])
+      .map(([k,v]) => `
+        <div class="scan-item">
+          <div class="scan-item-count">${v}</div>
+          <div class="scan-item-label">${labels[k] || k}</div>
+        </div>`).join('');
+    document.getElementById('breakdown-total').textContent = `${findings.length} total`;
+  }
+
+  // ── Findings table ─────────────────────────────────────────────
+  function setFilter(btn, value, field = 'severity') {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = { field, value };
+    const filtered = value === 'ALL'
+      ? allFindings
+      : allFindings.filter(f => f[field] === value);
+    renderFindings(filtered);
+  }
+
+  function renderFindings(findings) {
+    const wrap = document.getElementById('findings-table-wrap');
+    document.getElementById('findings-count-label').textContent = `${findings.length} finding${findings.length !== 1 ? 's' : ''}`;
+
+    if (!findings.length) {
+      wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">&#10003;</div>No findings match the current filter.</div>`;
+      return;
+    }
+
+    const rows = findings.map(f => `
+      <tr>
+        <td><span class="severity ${f.severity}">${f.severity}</span></td>
+        <td title="${esc(f.title)}">${esc(f.title)}</td>
+        <td><span class="scan-type">${esc(f.scan_type)}</span></td>
+        <td title="${esc(f.component || f.file_path || '')}">${esc(f.component || f.file_path || '—')}</td>
+        <td>${f.cvss_score != null ? `<span style="font-weight:600;color:${cvssColor(f.cvss_score)}">${f.cvss_score.toFixed(1)}</span>` : '—'}</td>
+        <td><span class="status-pill ${f.status}">${f.status}</span></td>
+        <td style="color:var(--muted);font-size:0.72rem">${fmtDate(f.created_at)}</td>
+      </tr>`).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Title</th>
+            <th>Scanner</th>
+            <th>Component</th>
+            <th>CVSS</th>
+            <th>Status</th>
+            <th>Detected</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  // ── Incidents ──────────────────────────────────────────────────
+  function renderIncidents(incidents) {
+    const list = document.getElementById('incidents-list');
+    const open = incidents.filter(i => !['resolved','closed'].includes(i.status));
+    document.getElementById('incidents-count-label').textContent =
+      `${open.length} open · ${incidents.length} total`;
+
+    if (!incidents.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">&#127881;</div>No incidents raised yet.</div>`;
+      return;
+    }
+
+    list.innerHTML = incidents.slice(0, 20).map(i => `
+      <div class="incident-row">
+        <span class="inc-id">${esc(i.incident_id)}</span>
+        <div class="inc-body">
+          <div class="inc-title" title="${esc(i.title)}">${esc(i.title)}</div>
+          <div class="inc-meta">
+            <span class="severity ${i.severity}" style="font-size:0.65rem">${i.severity}</span>
+            &nbsp;<span class="scan-type">${esc(i.scan_type)}</span>
+            &nbsp;${i.assignee ? `&#128100; ${esc(i.assignee)}` : 'unassigned'}
+            &nbsp;&middot;&nbsp;${fmtDate(i.created_at)}
+          </div>
+        </div>
+        <span class="status-pill ${i.status}">${i.status}</span>
+      </div>`).join('');
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-GB', { day:'2-digit', month:'short' })
+           + ' ' + d.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+    } catch { return iso.slice(0,10); }
+  }
+  function cvssColor(score) {
+    if (score >= 9) return '#ffa198';
+    if (score >= 7) return '#ffa657';
+    if (score >= 4) return '#e3b341';
+    return '#79c0ff';
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────
+  loadAll();
+  setInterval(loadAll, 60000);   // auto-refresh every 60 s
 </script>
 </body>
 </html>
