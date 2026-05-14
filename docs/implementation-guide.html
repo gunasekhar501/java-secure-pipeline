@@ -107,8 +107,8 @@
   <h1>SecureOps Platform — Implementation Guide</h1>
   <div class="subtitle">Java DevSecOps Platform · AWS EKS Deployment · Full Security Scanning Pipeline</div>
   <div class="badges">
-    <span class="badge badge-blue">AWS EKS 1.29</span>
-    <span class="badge badge-blue">ap-south-1 (Mumbai)</span>
+    <span class="badge badge-blue">AWS EKS 1.31 (Fargate)</span>
+    <span class="badge badge-blue">us-east-1 (N. Virginia)</span>
     <span class="badge badge-green">Java 17 · Spring Boot</span>
     <span class="badge badge-green">SpotBugs · OWASP · SonarQube</span>
     <span class="badge badge-purple">Terraform · Kubernetes · Helm</span>
@@ -178,33 +178,36 @@
     <div class="step-num" style="background:#6366f1">⬡</div>
     <div>
       <div class="section-title">AWS Architecture</div>
-      <div class="section-desc">ap-south-1 (Mumbai) — all resources deployed by Terraform</div>
+      <div class="section-desc">us-east-1 (N. Virginia) — all resources deployed by Terraform · EKS Fargate (serverless nodes)</div>
     </div>
   </div>
 
   <div class="arch-box">
-<span class="region">AWS ap-south-1 (Mumbai)</span>
+<span class="region">AWS us-east-1 (N. Virginia)  ·  Account: 548039716453</span>
 <span class="arrow">─────────────────────────────────────────────────────────</span>
 
-  <span class="svc">VPC</span> 10.0.0.0/16
-  ├── <span class="svc">Public Subnets</span>     10.0.1.0/24 · 10.0.2.0/24       <span class="comment">(ALB, NAT GW)</span>
-  └── <span class="svc">Private Subnets</span>    10.0.11.0/24 · 10.0.12.0/24     <span class="comment">(EKS nodes, RDS)</span>
+  <span class="svc">VPC</span> vpc-068af784472924c04  (10.0.0.0/16)
+  ├── <span class="svc">Public Subnets</span>     us-east-1a · us-east-1b       <span class="comment">(ALB, NAT GW)</span>
+  └── <span class="svc">Private Subnets</span>    us-east-1a · us-east-1b       <span class="comment">(Fargate pods, RDS)</span>
 
-  <span class="svc">EKS</span> 1.29  ──► <span class="svc">2× t3.medium nodes</span> (managed node group)
-        ├── namespace: <span class="ok-dot">secureops</span>
-        │   ├── <span class="svc">secureops-api</span>         <span class="comment">(FastAPI — 2 pods)</span>
-        │   ├── <span class="svc">dashboard</span>             <span class="comment">(nginx  — 2 pods)</span>
-        │   └── <span class="svc">java-secure-pipeline</span>  <span class="comment">(Spring Boot — 2 pods)</span>
-        └── addons: vpc-cni · coredns · kube-proxy · aws-ebs-csi-driver
+  <span class="svc">EKS</span> v1.31.14-eks-d6694b8  ·  cluster: secureops-eks
+        Fargate Profile: <span class="ok-dot">secureops-apps</span>  (namespace: secureops)
+        │   ├── <span class="svc">secureops-api</span>         <span class="comment">(FastAPI/Python — 2 pods)</span>
+        │   ├── <span class="svc">dashboard</span>             <span class="comment">(nginx — 2 pods)</span>
+        │   └── <span class="svc">java-secure-pipeline</span>  <span class="comment">(Spring Boot 3.2 / Java 17 — 2 pods)</span>
+        Fargate Profile: <span class="ok-dot">kube-system</span>
+            ├── <span class="svc">aws-load-balancer-controller</span>  <span class="comment">(×2 pods)</span>
+            └── <span class="svc">coredns</span>                        <span class="comment">(×2 pods)</span>
+        <span class="comment">10 Fargate micro-VMs total — each pod gets its own isolated VM</span>
 
-  <span class="svc">ALB</span>  (AWS Load Balancer Controller)
-        / ──► dashboard:80
-        /api/* ──► secureops-api:8080
-        /app/* ──► java-secure-pipeline:8080
+  <span class="svc">ALB</span>  k8s-secureops-fb48b3519a-866735417.us-east-1.elb.amazonaws.com
+        /        ──► dashboard:80
+        /api/*   ──► secureops-api:8080
+        /app/*   ──► java-secure-pipeline:8080
 
-  <span class="svc">RDS</span>  PostgreSQL 16  db.t3.micro  <span class="comment">(private subnet)</span>
-  <span class="svc">ECR</span>  java-secure-pipeline · secureops-api · secureops-dashboard
-  <span class="svc">S3</span>   tf-state-{acct} · pipeline-reports-{acct}
+  <span class="svc">RDS</span>  PostgreSQL 16  db.t3.micro  secureops-db  <span class="comment">(private subnet us-east-1b)</span>
+  <span class="svc">ECR</span>  548039716453.dkr.ecr.us-east-1.amazonaws.com  (3 repositories)
+  <span class="svc">S3</span>   tf-state-548039716453 · pipeline-reports-548039716453
   <span class="svc">SM</span>   /secureops/db-password · /secureops/app-secrets
 <span class="arrow">─────────────────────────────────────────────────────────</span>
   </div>
@@ -392,9 +395,13 @@ Terraform has been successfully initialized!</span>
 <span class="output">Apply complete! Resources: 47 added, 0 changed, 0 destroyed.
 
 Outputs:
-eks_cluster_name = "secureops-eks"
-rds_endpoint     = "secureops-postgres.xxx.ap-south-1.rds.amazonaws.com:5432"
-...</span></code></pre>
+eks_cluster_name     = "secureops-eks"
+eks_cluster_endpoint = "https://09432FA8AEB76071C30CF350FD2F09CB.gr7.us-east-1.eks.amazonaws.com"
+rds_endpoint         = "secureops-db.xxxxxxxxxx.us-east-1.rds.amazonaws.com:5432"
+ecr_java_app_url     = "548039716453.dkr.ecr.us-east-1.amazonaws.com/java-secure-pipeline"
+ecr_api_url          = "548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-api"
+ecr_dashboard_url    = "548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-dashboard"
+vpc_id               = "vpc-068af784472924c04"</span></code></pre>
   </div>
 
   <div class="screenshot-slot">
@@ -434,41 +441,46 @@ rds_endpoint     = "secureops-postgres.xxx.ap-south-1.rds.amazonaws.com:5432"
 
   <div class="card">
     <h3>🐳 Docker Images Built and Pushed to ECR</h3>
-    <pre><code><span class="comment"># Login to ECR</span>
-<span class="cmd">aws ecr get-login-password --region ap-south-1</span> | \
+    <pre><code><span class="comment"># Login to ECR (us-east-1)</span>
+<span class="cmd">aws ecr get-login-password --region us-east-1</span> | \
   docker login --username AWS --password-stdin \
-  548039716453.dkr.ecr.ap-south-1.amazonaws.com
+  548039716453.dkr.ecr.us-east-1.amazonaws.com
 
 <span class="comment"># Build and push all 3 images</span>
 <span class="cmd">docker build</span> -t secureops-api:latest secureops-api/
-<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/secureops-api:latest
+<span class="cmd">docker tag</span>   secureops-api:latest 548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-api:latest
+<span class="cmd">docker push</span>  548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-api:latest
 
-<span class="cmd">docker build</span> -t secureops-dashboard:latest -f nginx/Dockerfile nginx/
-<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/secureops-dashboard:latest
+<span class="cmd">docker build</span> -t secureops-dashboard:latest -f nginx/Dockerfile .
+<span class="cmd">docker tag</span>   secureops-dashboard:latest 548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-dashboard:latest
+<span class="cmd">docker push</span>  548039716453.dkr.ecr.us-east-1.amazonaws.com/secureops-dashboard:latest
 
 <span class="cmd">mvn package -DskipTests -q</span>
 <span class="cmd">docker build</span> -t java-secure-pipeline:latest .
-<span class="cmd">docker push</span> 548039716453.dkr.ecr.ap-south-1.amazonaws.com/java-secure-pipeline:latest</code></pre>
+<span class="cmd">docker tag</span>   java-secure-pipeline:latest 548039716453.dkr.ecr.us-east-1.amazonaws.com/java-secure-pipeline:latest
+<span class="cmd">docker push</span>  548039716453.dkr.ecr.us-east-1.amazonaws.com/java-secure-pipeline:latest</code></pre>
   </div>
 
   <div class="card">
     <h3>⚙️ kubectl Status — Pods Running</h3>
-    <pre><code><span class="cmd">kubectl get all -n secureops</span>
-<span class="output">NAME                                         READY   STATUS    RESTARTS   AGE
-pod/secureops-api-7d8f9b-xk2p4              1/1     Running   0          5m
-pod/secureops-api-7d8f9b-mn3q7              1/1     Running   0          5m
-pod/dashboard-6c9d4f-p8r2s                  1/1     Running   0          5m
-pod/dashboard-6c9d4f-jk4t8                  1/1     Running   0          5m
-pod/java-secure-pipeline-5f8b7c-wq9v2       1/1     Running   0          4m
-pod/java-secure-pipeline-5f8b7c-xp3m1       1/1     Running   0          4m
+    <pre><code><span class="cmd">kubectl get pods -n secureops -o wide</span>
+<span class="output">NAME                                    READY   STATUS    RESTARTS   AGE    IP            NODE
+dashboard-6976866fc4-9m8c7              1/1     Running   0          124m   10.0.12.146   fargate-ip-10-0-12-146.ec2.internal
+dashboard-6976866fc4-r795s              1/1     Running   0          125m   10.0.11.220   fargate-ip-10-0-11-220.ec2.internal
+java-secure-pipeline-775c9c9854-7rcqq   1/1     Running   0          47m    10.0.12.244   fargate-ip-10-0-12-244.ec2.internal
+java-secure-pipeline-775c9c9854-pvpkp   1/1     Running   0          49m    10.0.11.245   fargate-ip-10-0-11-245.ec2.internal
+secureops-api-998bf8767-fntxz           1/1     Running   0          124m   10.0.12.185   fargate-ip-10-0-12-185.ec2.internal
+secureops-api-998bf8767-gzbbr           1/1     Running   0          125m   10.0.12.149   fargate-ip-10-0-12-149.ec2.internal</span>
 
-NAME                         TYPE        CLUSTER-IP       PORT(S)
-service/secureops-api        ClusterIP   172.20.45.12     8080/TCP
-service/dashboard            ClusterIP   172.20.67.89     80/TCP
-service/java-secure-pipeline ClusterIP   172.20.23.44     8080/TCP
+<span class="cmd">kubectl get svc -n secureops</span>
+<span class="output">NAME                   TYPE        CLUSTER-IP       PORT(S)
+dashboard              ClusterIP   172.20.15.190    80/TCP
+java-secure-pipeline   ClusterIP   172.20.18.84     8080/TCP
+secureops-api          ClusterIP   172.20.37.180    8080/TCP</span>
 
-NAME                            CLASS   HOSTS   ADDRESS
-ingress/secureops-ingress       alb     *       k8s-secureops-xxx.ap-south-1.elb.amazonaws.com</span></code></pre>
+<span class="cmd">kubectl get ingress -n secureops</span>
+<span class="output">NAME                CLASS   HOSTS   ADDRESS                                                          PORTS   AGE
+secureops-ingress   &lt;none&gt;  *       k8s-secureops-fb48b3519a-866735417.us-east-1.elb.amazonaws.com   80      131m</span></code></pre>
   </div>
 
   <div class="screenshot-slot">
@@ -585,23 +597,24 @@ http://&lt;ALB_HOSTNAME&gt;/api/findings</code></pre>
     <div class="step-num" style="background:#f59e0b">$</div>
     <div>
       <div class="section-title">AWS Cost Estimate</div>
-      <div class="section-desc">ap-south-1 (Mumbai) — monthly estimate for this deployment</div>
+      <div class="section-desc">us-east-1 (N. Virginia) — monthly estimate · EKS Fargate serverless compute</div>
     </div>
   </div>
 
   <div class="card">
     <div class="cost-row"><span class="svc-name">EKS Control Plane</span><span class="amount">$73 / month</span></div>
-    <div class="cost-row"><span class="svc-name">2× t3.medium EC2 nodes</span><span class="amount">$60 / month</span></div>
-    <div class="cost-row"><span class="svc-name">RDS db.t3.micro (PostgreSQL 16)</span><span class="amount">$16 / month</span></div>
-    <div class="cost-row"><span class="svc-name">ALB (Application Load Balancer)</span><span class="amount">$18 / month</span></div>
-    <div class="cost-row"><span class="svc-name">NAT Gateway</span><span class="amount">$33 / month</span></div>
-    <div class="cost-row"><span class="svc-name">ECR + S3 + Secrets Manager</span><span class="amount">$5 / month</span></div>
-    <div class="cost-row"><span class="svc-name"><strong>Total estimate</strong></span><span class="amount"><strong>~$205 / month (~₹17,100)</strong></span></div>
+    <div class="cost-row"><span class="svc-name">AWS Fargate — 6 app pods (avg 0.5 vCPU, 1 GB each)</span><span class="amount">~$85 / month</span></div>
+    <div class="cost-row"><span class="svc-name">AWS Fargate — 4 system pods (CoreDNS ×2, ALB ctrl ×2)</span><span class="amount">~$18 / month</span></div>
+    <div class="cost-row"><span class="svc-name">RDS db.t3.micro (PostgreSQL 16, secureops-db)</span><span class="amount">$15 / month</span></div>
+    <div class="cost-row"><span class="svc-name">ALB (Application Load Balancer)</span><span class="amount">$20 / month</span></div>
+    <div class="cost-row"><span class="svc-name">NAT Gateway (single, us-east-1a)</span><span class="amount">$33 / month</span></div>
+    <div class="cost-row"><span class="svc-name">ECR (3 repos) + S3 + Secrets Manager</span><span class="amount">$5 / month</span></div>
+    <div class="cost-row"><span class="svc-name"><strong>Total estimate (Fargate — no EC2 to manage)</strong></span><span class="amount"><strong>~$249 / month</strong></span></div>
   </div>
 
   <div class="callout callout-yellow">
     <div class="callout-icon">💡</div>
-    <div class="callout-text">To reduce costs: switch node group to <strong>SPOT</strong> instances (saves ~70% on EC2) by setting <code>capacity_type = "SPOT"</code> in <code>variables.tf</code>. Spot cost would drop nodes from $60 to ~$18/month, total ~$163/month.</div>
+    <div class="callout-text">Fargate eliminates EC2 node management (no patching, no idle capacity waste). To reduce costs further, scale replicas to 1 during off-hours: <code>kubectl scale deploy --all --replicas=1 -n secureops</code> saves ~$50/month. Tear down with <code>terraform destroy</code> when not in use.</div>
   </div>
 
   <div class="callout callout-blue">

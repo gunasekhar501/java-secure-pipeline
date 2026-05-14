@@ -66,11 +66,12 @@ SecureOps is a cloud-native DevSecOps platform built on AWS, designed to demonst
 │  │  │              /app  /api  /                                │   │    │
 │  │  └──────────────────────────┬───────────────────────────────┘   │    │
 │  │                             │                                    │    │
-│  │  ┌────────────────┐  ┌──────┴──────┐  ┌──────────────────────┐  │    │
-│  │  │  RDS Postgres  │  │  2× t3.med  │  │  Private Subnets     │  │    │
-│  │  │  db.t3.micro   │  │  SPOT nodes │  │  10.0.3.0/24         │  │    │
-│  │  └────────────────┘  └─────────────┘  │  10.0.4.0/24         │  │    │
-│  │                                        └──────────────────────┘  │    │
+│  │  ┌────────────────┐  ┌──────────────────┐  ┌──────────────────────┐  │ │
+│  │  │  RDS Postgres  │  │ Fargate (10 VMs) │  │  Private Subnets     │  │ │
+│  │  │  db.t3.micro   │  │ secureops-apps   │  │  us-east-1a/1b       │  │ │
+│  │  │  secureops-db  │  │ kube-system      │  │  10.0.11.0/24        │  │ │
+│  │  └────────────────┘  └──────────────────┘  │  10.0.12.0/24        │  │ │
+│  │                                             └──────────────────────┘  │ │
 │  └─────────────────────────────────────────────────────────────────┘    │
 │                                                                          │
 │  ┌──────────┐  ┌──────────────┐  ┌──────────┐  ┌────────────────────┐  │
@@ -103,8 +104,8 @@ SecureOps is a cloud-native DevSecOps platform built on AWS, designed to demonst
 
 | Service | Configuration | Purpose |
 |---------|--------------|---------|
-| **EKS** | v1.31, managed node group | Kubernetes control plane + worker orchestration |
-| **EC2** | t3.medium SPOT, ×2 | EKS worker nodes |
+| **EKS** | v1.31.14-eks-d6694b8, Fargate (serverless) | Kubernetes control plane + worker orchestration |
+| **Fargate** | Serverless pods — no EC2 to manage | EKS worker compute (10 micro-VMs, 2 profiles) |
 | **ALB** | AWS Load Balancer Controller | Ingress for all services, path-based routing |
 | **RDS** | PostgreSQL 16, db.t3.micro, single-AZ | Application + findings database |
 | **ECR** | 3 repositories | Container image registry (java-app, api, dashboard) |

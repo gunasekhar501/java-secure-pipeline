@@ -42,24 +42,25 @@
 ### Cost
 | Item | Monthly Estimate |
 |------|-----------------|
-| EKS control plane | ~$72 |
-| 2× t3.medium SPOT nodes | ~$12 |
-| RDS db.t3.micro | ~$15 |
-| NAT Gateway | ~$35 |
+| EKS control plane | ~$73 |
+| AWS Fargate — 6 app pods (avg 0.5 vCPU, 1 GB) | ~$85 |
+| AWS Fargate — 4 system pods (CoreDNS, ALB ctrl) | ~$18 |
+| RDS db.t3.micro (PostgreSQL 16) | ~$15 |
+| NAT Gateway | ~$33 |
 | ALB | ~$20 |
 | ECR, S3, Secrets Manager | ~$5 |
-| **Total** | **~$160/month** |
+| **Total (Fargate — no EC2 nodes)** | **~$249/month** |
 
-> EKS is not free-tier eligible. Destroy with `terraform destroy` when not in use.
+> EKS Fargate eliminates EC2 node management but costs more than SPOT instances for sustained workloads. Destroy with `terraform destroy` when not in use to stop all charges.
 
 ### Operational
 | Consideration | Detail |
 |---------------|--------|
-| SPOT interruptions | SPOT nodes can be reclaimed by AWS — not suitable for stateful workloads |
+| Fargate cold starts | New pods take 60-90s to start (Fargate provisions a new micro-VM per pod) |
 | Single NAT Gateway | Cost saving but single point of failure for private subnet egress |
-| t3.micro memory | Only 1 GB RAM — insufficient for running all services simultaneously |
+| Fargate cost at scale | For sustained high-load workloads, EC2 managed node groups are more cost-effective |
 | No HA for RDS | Single-AZ RDS — acceptable for demo, not for production |
-| EKS version upgrades | Must upgrade one minor version at a time (e.g. 1.29 → 1.30 → 1.31) |
+| EKS version upgrades | Must upgrade one minor version at a time (e.g. 1.30 → 1.31 → 1.32) |
 
 ### Security (Intentional — Demo Purposes)
 | Item | Detail |
