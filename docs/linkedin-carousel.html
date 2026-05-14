@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SecureOps — LinkedIn Carousel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset ── */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:#0a0a0a}
+
+/* ── Slide container ── */
+.slide{
+  width:1080px;height:1080px;
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+  page-break-after:always;
+  break-after:page;
+}
+
+/* ── Common elements ── */
+.brand{
+  position:absolute;bottom:36px;left:50px;
+  font-size:13px;font-weight:600;color:rgba(255,255,255,0.35);
+  letter-spacing:1px;text-transform:uppercase;
+}
+.slide-num{
+  position:absolute;bottom:36px;right:50px;
+  font-size:13px;font-weight:600;color:rgba(255,255,255,0.25);
+}
+.tag{
+  display:inline-block;padding:5px 14px;border-radius:20px;
+  font-size:13px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);
+  border-radius:8px;padding:10px 16px;font-size:14px;font-weight:500;color:#e2e8f0;
+}
+.divider{width:60px;height:4px;border-radius:2px;margin:20px 0}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 1 — COVER
+══════════════════════════════════════════════════ */
+#s1{background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%)}
+#s1 .glow{
+  position:absolute;top:-100px;right:-100px;
+  width:600px;height:600px;
+  background:radial-gradient(circle,rgba(99,102,241,0.25) 0%,transparent 70%);
+}
+#s1 .glow2{
+  position:absolute;bottom:-150px;left:-100px;
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(236,72,153,0.15) 0%,transparent 70%);
+}
+#s1 .content{
+  position:relative;z-index:1;
+  flex:1;display:flex;flex-direction:column;
+  justify-content:center;padding:80px;
+}
+#s1 .eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.4);
+  border-radius:20px;padding:6px 16px;font-size:12px;font-weight:600;
+  color:#a5b4fc;letter-spacing:1px;text-transform:uppercase;margin-bottom:32px;
+  width:fit-content;
+}
+#s1 h1{
+  font-size:72px;font-weight:900;line-height:1.0;
+  color:#fff;margin-bottom:8px;
+}
+#s1 h1 span{
+  background:linear-gradient(90deg,#6366f1,#a78bfa,#ec4899);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+#s1 .subtitle{
+  font-size:22px;font-weight:400;color:#94a3b8;margin-top:20px;
+  line-height:1.5;max-width:600px;
+}
+#s1 .stats{
+  display:flex;gap:40px;margin-top:52px;
+}
+#s1 .stat-val{font-size:36px;font-weight:800;color:#fff}
+#s1 .stat-label{font-size:13px;color:#64748b;margin-top:4px;font-weight:500}
+#s1 .swipe{
+  position:absolute;bottom:80px;right:80px;
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;color:#6366f1;font-weight:600;
+}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 2 — THE PROBLEM
+══════════════════════════════════════════════════ */
+#s2{background:#0f172a}
+#s2 .accent-bar{
+  width:100%;height:4px;
+  background:linear-gradient(90deg,#dc2626,#ea580c,#d97706);
+  flex-shrink:0;
+}
+#s2 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s2 .eyebrow{font-size:13px;font-weight:700;color:#dc2626;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s2 h2{font-size:52px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:32px}
+#s2 h2 em{color:#dc2626;font-style:normal}
+#s2 .problems{display:flex;flex-direction:column;gap:20px;margin-top:8px}
+#s2 .prob{
+  display:flex;align-items:flex-start;gap:20px;
+  background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.15);
+  border-radius:12px;padding:20px 24px;
+}
+#s2 .prob-icon{
+  width:44px;height:44px;border-radius:10px;
+  background:rgba(220,38,38,0.15);display:flex;align-items:center;
+  justify-content:center;font-size:22px;flex-shrink:0;
+}
+#s2 .prob-title{font-size:16px;font-weight:700;color:#fca5a5;margin-bottom:4px}
+#s2 .prob-text{font-size:14px;color:#94a3b8;line-height:1.5}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 3 — SOLUTION OVERVIEW
+══════════════════════════════════════════════════ */
+#s3{background:linear-gradient(160deg,#0f172a 0%,#0c1a12 100%)}
+#s3 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s3 .eyebrow{font-size:13px;font-weight:700;color:#16a34a;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s3 h2{font-size:52px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:12px}
+#s3 h2 span{color:#4ade80}
+#s3 .desc{font-size:17px;color:#94a3b8;margin-bottom:40px;line-height:1.6;max-width:620px}
+#s3 .pillars{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#s3 .pillar{
+  background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.2);
+  border-radius:12px;padding:20px;
+}
+#s3 .pillar-icon{font-size:28px;margin-bottom:10px}
+#s3 .pillar-title{font-size:15px;font-weight:700;color:#4ade80;margin-bottom:6px}
+#s3 .pillar-text{font-size:13px;color:#94a3b8;line-height:1.5}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 4 — TECH STACK
+══════════════════════════════════════════════════ */
+#s4{background:#0f172a}
+#s4 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s4 .eyebrow{font-size:13px;font-weight:700;color:#6366f1;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s4 h2{font-size:48px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:40px}
+#s4 .stack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#s4 .stack-cat{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:18px;
+}
+#s4 .cat-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6366f1;margin-bottom:12px}
+#s4 .tech-item{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;color:#cbd5e1;font-weight:500;margin-bottom:8px;
+}
+#s4 .tech-item:last-child{margin-bottom:0}
+#s4 .tech-dot{width:6px;height:6px;border-radius:50%;background:#6366f1;flex-shrink:0}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 5 — THE 7-STAGE PIPELINE
+══════════════════════════════════════════════════ */
+#s5{background:linear-gradient(160deg,#0f172a 0%,#0d1f2d 100%)}
+#s5 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:70px 80px}
+#s5 .eyebrow{font-size:13px;font-weight:700;color:#0ea5e9;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s5 h2{font-size:48px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:40px}
+#s5 .pipeline{display:flex;flex-direction:column;gap:12px}
+#s5 .stage{
+  display:flex;align-items:center;gap:20px;
+  background:rgba(14,165,233,0.05);border:1px solid rgba(14,165,233,0.15);
+  border-radius:10px;padding:16px 20px;
+}
+#s5 .stage-num{
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(14,165,233,0.15);border:1px solid rgba(14,165,233,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:#38bdf8;flex-shrink:0;
+}
+#s5 .stage-name{font-size:15px;font-weight:700;color:#e2e8f0;flex:1}
+#s5 .stage-tools{font-size:12px;color:#64748b;font-weight:500}
+#s5 .stage-badge{
+  font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;
+  white-space:nowrap;
+}
+#s5 .stage-badge.pass{background:rgba(22,163,74,0.15);color:#4ade80}
+#s5 .stage-badge.gate{background:rgba(220,38,38,0.15);color:#f87171}
+#s5 .stage-badge.scan{background:rgba(14,165,233,0.15);color:#38bdf8}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 6 — SECURITY SCANNERS
+══════════════════════════════════════════════════ */
+#s6{background:#0f172a}
+#s6 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s6 .eyebrow{font-size:13px;font-weight:700;color:#f59e0b;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s6 h2{font-size:48px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:36px}
+#s6 .scanners{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#s6 .scanner{
+  background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);
+  border-radius:12px;padding:22px;
+}
+#s6 .scanner-name{font-size:16px;font-weight:800;color:#fbbf24;margin-bottom:4px}
+#s6 .scanner-type{
+  font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:#78716c;margin-bottom:12px;
+}
+#s6 .scanner-catches{display:flex;flex-direction:column;gap:6px}
+#s6 .catch-item{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;color:#94a3b8;
+}
+#s6 .catch-item::before{content:'▸';color:#f59e0b;font-size:11px}
+#s6 .cve-highlight{
+  grid-column:1/-1;
+  background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.2);
+  border-radius:12px;padding:20px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+#s6 .cve-text{font-size:15px;font-weight:600;color:#fca5a5}
+#s6 .cve-score{font-size:28px;font-weight:900;color:#dc2626}
+#s6 .cve-label{font-size:11px;color:#78716c;text-align:right}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 7 — THE DASHBOARD
+══════════════════════════════════════════════════ */
+#s7{background:linear-gradient(160deg,#0f172a 0%,#1a0a2e 100%)}
+#s7 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s7 .eyebrow{font-size:13px;font-weight:700;color:#a78bfa;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s7 h2{font-size:48px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:12px}
+#s7 .desc{font-size:16px;color:#94a3b8;margin-bottom:36px;line-height:1.6}
+#s7 .features{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#s7 .feat{
+  display:flex;align-items:flex-start;gap:14px;
+  background:rgba(167,139,250,0.05);border:1px solid rgba(167,139,250,0.15);
+  border-radius:10px;padding:18px;
+}
+#s7 .feat-icon{font-size:24px;flex-shrink:0;margin-top:2px}
+#s7 .feat-title{font-size:14px;font-weight:700;color:#c4b5fd;margin-bottom:4px}
+#s7 .feat-text{font-size:12px;color:#64748b;line-height:1.5}
+#s7 .dashboard-mock{
+  background:#1e293b;border:1px solid #334155;border-radius:12px;
+  padding:20px 24px;margin-top:24px;
+  display:flex;gap:20px;
+}
+#s7 .mock-stat{text-align:center;flex:1}
+#s7 .mock-val{font-size:32px;font-weight:900}
+#s7 .mock-val.red{color:#dc2626}
+#s7 .mock-val.orange{color:#ea580c}
+#s7 .mock-val.green{color:#16a34a}
+#s7 .mock-label{font-size:11px;color:#64748b;margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 8 — INFRASTRUCTURE
+══════════════════════════════════════════════════ */
+#s8{background:#0f172a}
+#s8 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s8 .eyebrow{font-size:13px;font-weight:700;color:#34d399;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s8 h2{font-size:48px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:36px}
+#s8 .infra-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#s8 .infra-block{
+  background:rgba(52,211,153,0.05);border:1px solid rgba(52,211,153,0.15);
+  border-radius:12px;padding:22px;
+}
+#s8 .infra-title{font-size:14px;font-weight:700;color:#6ee7b7;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+#s8 .infra-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+#s8 .infra-list li{font-size:13px;color:#94a3b8;display:flex;align-items:center;gap:8px}
+#s8 .infra-list li::before{content:'→';color:#34d399;font-weight:700;font-size:12px}
+#s8 .cost-banner{
+  background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);
+  border-radius:12px;padding:16px 24px;margin-top:16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+#s8 .cost-text{font-size:15px;color:#94a3b8}
+#s8 .cost-val{font-size:28px;font-weight:900;color:#34d399}
+#s8 .cost-label{font-size:11px;color:#64748b;text-align:right}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 9 — KEY LESSONS
+══════════════════════════════════════════════════ */
+#s9{background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%)}
+#s9 .content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:80px}
+#s9 .eyebrow{font-size:13px;font-weight:700;color:#818cf8;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px}
+#s9 h2{font-size:52px;font-weight:900;color:#fff;line-height:1.1;margin-bottom:40px}
+#s9 .lessons{display:flex;flex-direction:column;gap:20px}
+#s9 .lesson{display:flex;gap:24px;align-items:flex-start}
+#s9 .lesson-num{
+  font-size:48px;font-weight:900;
+  color:rgba(99,102,241,0.25);line-height:1;flex-shrink:0;
+  width:60px;text-align:right;
+}
+#s9 .lesson-title{font-size:18px;font-weight:800;color:#e2e8f0;margin-bottom:6px}
+#s9 .lesson-text{font-size:14px;color:#64748b;line-height:1.6}
+#s9 .lesson-text strong{color:#a5b4fc}
+
+/* ══════════════════════════════════════════════════
+   SLIDE 10 — CTA
+══════════════════════════════════════════════════ */
+#s10{background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 60%,#0f172a 100%)}
+#s10 .glow{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:700px;height:700px;
+  background:radial-gradient(circle,rgba(99,102,241,0.18) 0%,transparent 70%);
+}
+#s10 .content{
+  position:relative;z-index:1;flex:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:80px;text-align:center;
+}
+#s10 .badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.35);
+  border-radius:20px;padding:8px 20px;margin-bottom:32px;
+  font-size:13px;font-weight:600;color:#a5b4fc;letter-spacing:.5px;
+}
+#s10 h2{font-size:60px;font-weight:900;color:#fff;line-height:1.05;margin-bottom:16px}
+#s10 h2 span{
+  background:linear-gradient(90deg,#6366f1,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+#s10 .sub{font-size:20px;color:#94a3b8;margin-bottom:48px;line-height:1.5}
+#s10 .cta-links{display:flex;flex-direction:column;gap:12px;width:100%;max-width:480px}
+#s10 .cta-link{
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px;padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:14px;color:#e2e8f0;font-weight:500;
+}
+#s10 .cta-link .url{font-size:13px;color:#6366f1;font-weight:600;font-family:monospace}
+#s10 .hashtags{margin-top:40px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#s10 .ht{font-size:13px;color:#475569;font-weight:600}
+
+/* ── Print to PDF ── */
+@media print{
+  body{background:#0f172a}
+  .slide{page-break-after:always;break-after:page}
+  .no-print{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     INSTRUCTIONS (hidden on print)
+════════════════════════════════════════════ -->
+<div class="no-print" style="background:#1e293b;color:#94a3b8;padding:24px 40px;font-family:monospace;font-size:13px;line-height:1.8;border-bottom:2px solid #334155">
+  <strong style="color:#e2e8f0">📋 LinkedIn Carousel Instructions:</strong><br>
+  1. Open this file in Chrome/Edge → File → Print → Save as PDF<br>
+  2. Set paper size to <strong style="color:#6366f1">Custom: 1080×1080 px</strong> (or just A4 — LinkedIn scales it)<br>
+  3. Set margins to <strong style="color:#6366f1">None</strong> and background graphics <strong style="color:#6366f1">ON</strong><br>
+  4. Upload the PDF to LinkedIn → choose <strong style="color:#6366f1">"Document"</strong> post type<br>
+  5. LinkedIn will render each page as a swipeable slide automatically<br>
+  <br>
+  <strong style="color:#e2e8f0">Alternative:</strong> Screenshot each slide individually and upload as a <strong style="color:#6366f1">multi-image post</strong>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 1 — COVER
+════════════════════════════════════════════ -->
+<div class="slide" id="s1">
+  <div class="glow"></div>
+  <div class="glow2"></div>
+  <div class="content">
+    <div class="eyebrow">
+      <span>⚡</span> DevSecOps Platform
+    </div>
+    <h1>Secure<span>Ops</span></h1>
+    <div style="font-size:28px;font-weight:800;color:#c7d2fe;margin-top:8px;line-height:1.2">
+      I built a production-grade<br>DevSecOps platform on AWS EKS.
+    </div>
+    <div class="subtitle">
+      7 security gates. Automated scanning.<br>Real-time vulnerability dashboard.
+    </div>
+    <div class="stats">
+      <div>
+        <div class="stat-val">7</div>
+        <div class="stat-label">Security Gates</div>
+      </div>
+      <div>
+        <div class="stat-val">5</div>
+        <div class="stat-label">Scan Types</div>
+      </div>
+      <div>
+        <div class="stat-val">&lt;15m</div>
+        <div class="stat-label">Pipeline Time</div>
+      </div>
+      <div>
+        <div class="stat-val">0</div>
+        <div class="stat-label">CVEs in Prod</div>
+      </div>
+    </div>
+  </div>
+  <div class="swipe">Swipe to see how →</div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">1 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 2 — THE PROBLEM
+════════════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="accent-bar"></div>
+  <div class="content">
+    <div class="eyebrow">The Problem</div>
+    <h2>Security is treated as a<br><em>last gate.</em> That's wrong.</h2>
+    <div class="problems">
+      <div class="prob">
+        <div class="prob-icon">🔓</div>
+        <div>
+          <div class="prob-title">Vulnerabilities reach production</div>
+          <div class="prob-text">When security runs only at the end, developers have already shipped the vulnerable code. Fixes cost 30× more in production than at commit time.</div>
+        </div>
+      </div>
+      <div class="prob">
+        <div class="prob-icon">🔀</div>
+        <div>
+          <div class="prob-title">Fragmented tooling, no single view</div>
+          <div class="prob-text">SpotBugs, OWASP, Trivy, SonarQube — each with its own report, format, and portal. Nobody reads them all.</div>
+        </div>
+      </div>
+      <div class="prob">
+        <div class="prob-icon">📋</div>
+        <div>
+          <div class="prob-title">No audit trail for compliance</div>
+          <div class="prob-text">Regulators want evidence. Manual screenshots don't scale. Finding-level traceability from commit to remediation is non-existent.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">2 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 3 — THE SOLUTION
+════════════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="content">
+    <div class="eyebrow">The Solution</div>
+    <h2>Shift security <span>left.</span><br>Aggregate everything.</h2>
+    <div class="desc">
+      SecureOps embeds automated security scanning at every stage of the CI/CD pipeline and surfaces all findings — from every tool — in a single real-time dashboard.
+    </div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">🔍</div>
+        <div class="pillar-title">Shift-Left Scanning</div>
+        <div class="pillar-text">Security runs on every commit. SpotBugs, PMD, OWASP, Trivy, SonarQube, and CodeQL — all automated, all blocking on critical findings.</div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">📊</div>
+        <div class="pillar-title">Unified Dashboard</div>
+        <div class="pillar-text">FastAPI backend aggregates findings from all scanners. One portal for all vulnerabilities, incidents, and RCA reports.</div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">☁️</div>
+        <div class="pillar-title">Production-Grade AWS</div>
+        <div class="pillar-text">EKS v1.31, Terraform IaC, ArgoCD GitOps. VPC with private subnets, SPOT instances, RDS PostgreSQL, Secrets Manager.</div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">📋</div>
+        <div class="pillar-title">Compliance-Ready</div>
+        <div class="pillar-text">Auto-generated evidence bundle (15 categories). Every finding traced from scanner → commit → remediation. Audit-ready in seconds.</div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">3 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 4 — TECH STACK
+════════════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="content">
+    <div class="eyebrow">Tech Stack</div>
+    <h2>Built with the right tools<br>for every layer</h2>
+    <div class="stack-grid">
+      <div class="stack-cat">
+        <div class="cat-label">Application</div>
+        <div class="tech-item"><div class="tech-dot"></div>Java 17 + Spring Boot</div>
+        <div class="tech-item"><div class="tech-dot"></div>Maven (multi-module)</div>
+        <div class="tech-item"><div class="tech-dot"></div>JaCoCo Coverage</div>
+      </div>
+      <div class="stack-cat">
+        <div class="cat-label">Security Scanning</div>
+        <div class="tech-item"><div class="tech-dot"></div>SpotBugs + FindSecBugs</div>
+        <div class="tech-item"><div class="tech-dot"></div>OWASP Dependency-Check</div>
+        <div class="tech-item"><div class="tech-dot"></div>Trivy (containers)</div>
+      </div>
+      <div class="stack-cat">
+        <div class="cat-label">SAST / DAST</div>
+        <div class="tech-item"><div class="tech-dot"></div>SonarQube Community</div>
+        <div class="tech-item"><div class="tech-dot"></div>GitHub CodeQL</div>
+        <div class="tech-item"><div class="tech-dot"></div>PMD + Checkstyle</div>
+      </div>
+      <div class="stack-cat">
+        <div class="cat-label">Infrastructure</div>
+        <div class="tech-item"><div class="tech-dot"></div>AWS EKS v1.31</div>
+        <div class="tech-item"><div class="tech-dot"></div>Terraform (modular)</div>
+        <div class="tech-item"><div class="tech-dot"></div>Helm + ArgoCD GitOps</div>
+      </div>
+      <div class="stack-cat">
+        <div class="cat-label">API & Dashboard</div>
+        <div class="tech-item"><div class="tech-dot"></div>FastAPI (Python)</div>
+        <div class="tech-item"><div class="tech-dot"></div>PostgreSQL (RDS)</div>
+        <div class="tech-item"><div class="tech-dot"></div>nginx + Chart.js</div>
+      </div>
+      <div class="stack-cat">
+        <div class="cat-label">CI/CD</div>
+        <div class="tech-item"><div class="tech-dot"></div>GitHub Actions</div>
+        <div class="tech-item"><div class="tech-dot"></div>GitLab CI (parallel)</div>
+        <div class="tech-item"><div class="tech-dot"></div>AWS OIDC (keyless)</div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">4 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 5 — THE 7-STAGE PIPELINE
+════════════════════════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="content">
+    <div class="eyebrow">CI/CD Pipeline</div>
+    <h2>7 security gates.<br>Every single commit.</h2>
+    <div class="pipeline">
+      <div class="stage">
+        <div class="stage-num">1</div>
+        <div>
+          <div class="stage-name">Build &amp; Unit Tests</div>
+          <div class="stage-tools">Maven compile → JaCoCo coverage report</div>
+        </div>
+        <div class="stage-badge pass">BUILD</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">2</div>
+        <div>
+          <div class="stage-name">Code Quality Gates</div>
+          <div class="stage-tools">SpotBugs + FindSecBugs · PMD · Checkstyle</div>
+        </div>
+        <div class="stage-badge gate">GATE</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">3</div>
+        <div>
+          <div class="stage-name">OWASP Dependency Scan</div>
+          <div class="stage-tools">NVD CVE database · CVSS scoring · fail on ≥7.0</div>
+        </div>
+        <div class="stage-badge gate">GATE</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">4</div>
+        <div>
+          <div class="stage-name">Container Security (Trivy)</div>
+          <div class="stage-tools">OS packages · app dependencies · misconfigs</div>
+        </div>
+        <div class="stage-badge scan">SCAN</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">5</div>
+        <div>
+          <div class="stage-name">SonarQube Analysis</div>
+          <div class="stage-tools">Quality Gate · Security Hotspots · Tech Debt</div>
+        </div>
+        <div class="stage-badge gate">GATE</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">6</div>
+        <div>
+          <div class="stage-name">GitHub CodeQL (SAST)</div>
+          <div class="stage-tools">Semantic code analysis · taint tracking · CWE</div>
+        </div>
+        <div class="stage-badge scan">SCAN</div>
+      </div>
+      <div class="stage">
+        <div class="stage-num">7</div>
+        <div>
+          <div class="stage-name">Deploy to EKS</div>
+          <div class="stage-tools">AWS OIDC · ECR push · kubectl rollout · ArgoCD sync</div>
+        </div>
+        <div class="stage-badge pass">DEPLOY</div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">5 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 6 — SECURITY SCANNERS
+════════════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="content">
+    <div class="eyebrow">What Gets Caught</div>
+    <h2>Real vulnerabilities.<br>Real CVEs. Zero excuses.</h2>
+    <div class="scanners">
+      <div class="scanner">
+        <div class="scanner-name">SpotBugs + FindSecBugs</div>
+        <div class="scanner-type">Static Analysis · SAST</div>
+        <div class="scanner-catches">
+          <div class="catch-item">SQL injection (SQLI)</div>
+          <div class="catch-item">Hardcoded passwords</div>
+          <div class="catch-item">Weak crypto (MD5/SHA1)</div>
+          <div class="catch-item">Path traversal</div>
+        </div>
+      </div>
+      <div class="scanner">
+        <div class="scanner-name">OWASP Dependency-Check</div>
+        <div class="scanner-type">SCA · CVE Detection</div>
+        <div class="scanner-catches">
+          <div class="catch-item">CVE-2017-15708 (CVSS 9.8)</div>
+          <div class="catch-item">CVE-2015-6420 (CVSS 7.5)</div>
+          <div class="catch-item">commons-collections 3.2.1</div>
+          <div class="catch-item">All transitive deps</div>
+        </div>
+      </div>
+      <div class="scanner">
+        <div class="scanner-name">Trivy</div>
+        <div class="scanner-type">Container · IaC · Secrets</div>
+        <div class="scanner-catches">
+          <div class="catch-item">OS-level CVEs (Alpine/Debian)</div>
+          <div class="catch-item">Exposed secrets in image layers</div>
+          <div class="catch-item">Dockerfile misconfigurations</div>
+        </div>
+      </div>
+      <div class="scanner">
+        <div class="scanner-name">SonarQube + CodeQL</div>
+        <div class="scanner-type">SAST · Quality · CWE</div>
+        <div class="scanner-catches">
+          <div class="catch-item">Security hotspots (OWASP Top 10)</div>
+          <div class="catch-item">Taint analysis (data flow)</div>
+          <div class="catch-item">CWE-89, CWE-22, CWE-327</div>
+        </div>
+      </div>
+      <div class="cve-highlight">
+        <div>
+          <div class="cve-text">Highest CVE caught: CVE-2017-15708</div>
+          <div style="font-size:13px;color:#78716c;margin-top:4px">Apache Commons Collections — Remote Code Execution</div>
+        </div>
+        <div>
+          <div class="cve-score">9.8</div>
+          <div class="cve-label">CVSS Score<br>CRITICAL</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">6 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 7 — THE DASHBOARD
+════════════════════════════════════════════ -->
+<div class="slide" id="s7">
+  <div class="content">
+    <div class="eyebrow">Live Dashboard</div>
+    <h2>All findings. One portal.<br>Real-time.</h2>
+    <div class="desc">
+      A FastAPI backend aggregates every scanner's output into PostgreSQL. The nginx dashboard shows live KPIs, trend charts, triage queues, and incident management — updating every 60 seconds.
+    </div>
+    <div class="features">
+      <div class="feat">
+        <div class="feat-icon">📈</div>
+        <div>
+          <div class="feat-title">Live KPI Cards</div>
+          <div class="feat-text">Critical / High / Medium counts with 7-day trend delta. Data from API, not hardcoded.</div>
+        </div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">🎯</div>
+        <div>
+          <div class="feat-title">Triage Queue</div>
+          <div class="feat-text">Prioritised view of open findings needing action. Filter by severity, scan type, status.</div>
+        </div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">⚡</div>
+        <div>
+          <div class="feat-title">Incident Management</div>
+          <div class="feat-text">Create, assign, and track incidents with timeline. POST directly to API from the UI.</div>
+        </div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📋</div>
+        <div>
+          <div class="feat-title">RCA &amp; Reports</div>
+          <div class="feat-text">Root cause analysis tracker. Compliance evidence bundle auto-generated on demand.</div>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard-mock">
+      <div class="mock-stat"><div class="mock-val red">SAST</div><div class="mock-label">SpotBugs</div></div>
+      <div class="mock-stat"><div class="mock-val orange">SCA</div><div class="mock-label">OWASP</div></div>
+      <div class="mock-stat"><div class="mock-val" style="color:#0ea5e9">Container</div><div class="mock-label">Trivy</div></div>
+      <div class="mock-stat"><div class="mock-val green">GitOps</div><div class="mock-label">ArgoCD</div></div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">7 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 8 — INFRASTRUCTURE
+════════════════════════════════════════════ -->
+<div class="slide" id="s8">
+  <div class="content">
+    <div class="eyebrow">Infrastructure</div>
+    <h2>Production-grade AWS.<br>Torn down &amp; rebuilt in 20 min.</h2>
+    <div class="infra-grid">
+      <div class="infra-block">
+        <div class="infra-title">☁️ AWS Services</div>
+        <ul class="infra-list">
+          <li>EKS v1.31 (managed node groups)</li>
+          <li>RDS PostgreSQL (db.t3.micro)</li>
+          <li>ECR × 3 repositories</li>
+          <li>VPC: public + private subnets</li>
+          <li>ALB + NAT Gateway + Route53</li>
+          <li>Secrets Manager + IAM OIDC</li>
+        </ul>
+      </div>
+      <div class="infra-block">
+        <div class="infra-title">🏗️ IaC / GitOps</div>
+        <ul class="infra-list">
+          <li>Terraform: modular vpc/eks/rds/ecr</li>
+          <li>S3 state + native lock file</li>
+          <li>Helm chart: dev/staging/prod values</li>
+          <li>ArgoCD: auto-sync on git push</li>
+          <li>HPA + PodDisruptionBudget</li>
+          <li>NetworkPolicy (least-privilege)</li>
+        </ul>
+      </div>
+      <div class="infra-block">
+        <div class="infra-title">🔐 Security Controls</div>
+        <ul class="infra-list">
+          <li>Keyless auth via AWS OIDC</li>
+          <li>Zero credentials in code</li>
+          <li>Private subnets for all workloads</li>
+          <li>Secrets Manager integration</li>
+        </ul>
+      </div>
+      <div class="infra-block">
+        <div class="infra-title">💻 Local Dev Stack</div>
+        <ul class="infra-list">
+          <li>Docker Compose (3 services)</li>
+          <li>postgres + FastAPI + nginx</li>
+          <li>Full stack: + SonarQube + GitLab</li>
+          <li>One command: <span style="font-family:monospace;color:#34d399">docker compose up</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="cost-banner">
+      <div class="cost-text">Estimated AWS monthly cost (SPOT optimised)</div>
+      <div>
+        <div class="cost-val">~$159</div>
+        <div class="cost-label">full stack / month</div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">8 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 9 — KEY LESSONS
+════════════════════════════════════════════ -->
+<div class="slide" id="s9">
+  <div class="content">
+    <div class="eyebrow">What I Learned</div>
+    <h2>5 lessons from building<br>this end-to-end</h2>
+    <div class="lessons">
+      <div class="lesson">
+        <div class="lesson-num">01</div>
+        <div>
+          <div class="lesson-title">Shift left or pay 30× later</div>
+          <div class="lesson-text">A critical CVE caught at commit costs minutes to fix. The same CVE in production costs a major incident. <strong>Security gates must block, not just warn.</strong></div>
+        </div>
+      </div>
+      <div class="lesson">
+        <div class="lesson-num">02</div>
+        <div>
+          <div class="lesson-title">One dashboard beats five portals</div>
+          <div class="lesson-text">If security findings live in five different tools, nobody acts on them. <strong>Aggregation into a single API-driven view</strong> drives actual remediation.</div>
+        </div>
+      </div>
+      <div class="lesson">
+        <div class="lesson-num">03</div>
+        <div>
+          <div class="lesson-title">IaC is non-negotiable for security demos</div>
+          <div class="lesson-text">Terraform + Helm means the entire stack is <strong>reproducible, auditable, and destroyable</strong> — no ClickOps, no drift, no undocumented state.</div>
+        </div>
+      </div>
+      <div class="lesson">
+        <div class="lesson-num">04</div>
+        <div>
+          <div class="lesson-title">GitOps removes human error from deploys</div>
+          <div class="lesson-text">ArgoCD reconciling from Git means <strong>the only way to change production is through a reviewed, version-controlled commit.</strong> No ad-hoc kubectl in prod.</div>
+        </div>
+      </div>
+      <div class="lesson">
+        <div class="lesson-num">05</div>
+        <div>
+          <div class="lesson-title">Intentional vulnerabilities make great training</div>
+          <div class="lesson-text">Embedding CVE-9.8 in the demo app — and catching it — shows teams exactly <strong>what a real finding looks like</strong> before they see one in production.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">9 / 10</div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SLIDE 10 — CTA
+════════════════════════════════════════════ -->
+<div class="slide" id="s10">
+  <div class="glow"></div>
+  <div class="content">
+    <div class="badge">🔓 Open Source</div>
+    <h2>Build your own<br><span>DevSecOps</span> platform.</h2>
+    <div class="sub">
+      Full source on GitHub — Java app, FastAPI backend,<br>Terraform IaC, Helm charts, ArgoCD, CI/CD pipelines.
+    </div>
+    <div class="cta-links">
+      <div class="cta-link">
+        <span>⭐ GitHub Repository</span>
+        <span class="url">github.com/gunasekhar501/java-secure-pipeline</span>
+      </div>
+      <div class="cta-link">
+        <span>💬 Connect with me</span>
+        <span class="url">linkedin.com/in/gunasekhar-n</span>
+      </div>
+      <div class="cta-link">
+        <span>🐳 Try it locally</span>
+        <span class="url">docker compose up -d</span>
+      </div>
+    </div>
+    <div class="hashtags">
+      <span class="ht">#DevSecOps</span>
+      <span class="ht">#AWS</span>
+      <span class="ht">#Kubernetes</span>
+      <span class="ht">#SecurityEngineering</span>
+      <span class="ht">#GitOps</span>
+      <span class="ht">#OWASP</span>
+      <span class="ht">#Java</span>
+      <span class="ht">#CloudNative</span>
+      <span class="ht">#CI/CD</span>
+      <span class="ht">#OpenSource</span>
+    </div>
+  </div>
+  <div class="brand">SecureOps</div>
+  <div class="slide-num">10 / 10</div>
+</div>
+
+</body>
+</html>
