@@ -103,7 +103,7 @@ h3{font-size:14px;font-weight:600;margin:16px 0 10px;color:var(--text)}
   <p class="subtitle">Enterprise DevSecOps Platform · AWS EKS Fargate · Complete Deployment Evidence</p>
   <div class="meta">
     <span><strong>Project:</strong> Java Secure Pipeline</span>
-    <span><strong>Date:</strong> 11 May 2026</span>
+    <span><strong>Date:</strong> 15 May 2026</span>
     <span><strong>AWS Account:</strong> 548039716453</span>
     <span><strong>Region:</strong> us-east-1</span>
     <span><strong>Author:</strong> Dilip</span>
@@ -371,7 +371,7 @@ secureops-ingress   &lt;none&gt;  *      <span class="url">k8s-secureops-fb48b35
         <div class="stage-meta">
           <div class="name">3. JaCoCo Code Coverage</div>
           <div class="desc">jacoco-maven-plugin 0.8.11 · Line coverage gate: ≥50% · Branch gate: ≥40%</div>
-          <div class="result"><span class="badge badge-yellow">38% LINE</span> <span class="badge badge-yellow">25% BRANCH</span> <span class="badge badge-blue">121 lines / 543 instructions</span></div>
+          <div class="result"><span class="badge badge-yellow">38% LINE</span> <span class="badge badge-yellow">37% BRANCH</span> <span class="badge badge-blue">207 / 543 instructions covered</span></div>
         </div>
       </div>
       <div class="stage">
@@ -435,53 +435,97 @@ secureops-ingress   &lt;none&gt;  *      <span class="url">k8s-secureops-fb48b35
   <div class="section-body">
     <p style="color:var(--muted);font-size:13px;margin-bottom:16px">These findings are <strong>intentional</strong> — the application includes deliberately vulnerable code patterns to demonstrate scanner detection capability. In a real pipeline, these would block the build.</p>
 
+    <h3>SQL Injection — 4 findings (P1 Critical)</h3>
     <div class="finding-card">
       <div class="sev sev-critical">P1 CRITICAL</div>
       <div class="content">
-        <div class="title">SQL_INJECTION_JDBC + SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE</div>
-        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Direct user input concatenated into SQL query. Allows complete database compromise.</div>
+        <div class="title">SQL_INJECTION_JDBC — searchProducts</div>
+        <div class="detail"><code>SqlQueryBuilder.java:23</code> — <code>"SELECT id, name FROM products WHERE name = '" + nameFilter + "'"</code> — user input directly concatenated into JDBC query. Rank 1.</div>
       </div>
     </div>
     <div class="finding-card">
       <div class="sev sev-critical">P1 CRITICAL</div>
       <div class="content">
-        <div class="title">HARD_CODE_PASSWORD × 2</div>
-        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Database password hardcoded in source. Exposed in version control.</div>
+        <div class="title">SQL_INJECTION_JDBC — deleteByRawId</div>
+        <div class="detail"><code>SqlQueryBuilder.java:37</code> — <code>"DELETE FROM products WHERE id = " + productId</code> — raw product ID concatenated without parameterisation. Rank 1.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE — searchProducts</div>
+        <div class="detail"><code>SqlQueryBuilder.java:23</code> — <code>stmt.executeQuery(query)</code> called with a non-constant string built from user input. Rank 5.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE — deleteByRawId</div>
+        <div class="detail"><code>SqlQueryBuilder.java:37</code> — <code>stmt.executeUpdate(query)</code> called with a non-constant string. Rank 5.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">Hardcoded Credentials — 2 findings (P1 Critical)</h3>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">HARD_CODE_PASSWORD — DB_PASS</div>
+        <div class="detail"><code>SqlQueryBuilder.java:14</code> — <code>private static final String DB_PASS = "admin123"</code> — database password hardcoded in source. Rank 9.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">HARD_CODE_PASSWORD — JWT_SECRET</div>
+        <div class="detail"><code>AuthController.java:14</code> — <code>private static final String JWT_SECRET = "Banking$uperSecret2024!hardcoded"</code> — JWT signing key hardcoded. Rank 9.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">Weak Cryptography — 2 findings (P1 Critical)</h3>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">WEAK_MESSAGE_DIGEST_MD5</div>
+        <div class="detail"><code>CryptoUtils.java:14</code> — <code>MessageDigest.getInstance("MD5")</code> — MD5 is cryptographically broken; vulnerable to collision and preimage attacks. Rank 9.</div>
+      </div>
+    </div>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">WEAK_MESSAGE_DIGEST_SHA1</div>
+        <div class="detail"><code>CryptoUtils.java:24</code> — <code>MessageDigest.getInstance("SHA1")</code> — SHA-1 is deprecated for security use; NIST retired it in 2011. Rank 9.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">Other Security Findings — 2 findings (P1 Critical)</h3>
+    <div class="finding-card">
+      <div class="sev sev-critical">P1 CRITICAL</div>
+      <div class="content">
+        <div class="title">PATH_TRAVERSAL_IN</div>
+        <div class="detail"><code>ReportController.java:20</code> — <code>new File(REPORTS_BASE + File.separator + filename)</code> — user-supplied <code>filename</code> used unsanitised in file path. Allows reading arbitrary files. Rank 5.</div>
       </div>
     </div>
     <div class="finding-card">
       <div class="sev sev-critical">P1 CRITICAL</div>
       <div class="content">
         <div class="title">SPRING_CSRF_PROTECTION_DISABLED</div>
-        <div class="detail">File: <code>SecurityConfig.java:11</code> — <code>csrf.disable()</code> removes cross-site request forgery protection.</div>
+        <div class="detail"><code>SecurityConfig.java:15</code> — <code>http.csrf(csrf -> csrf.disable())</code> — CSRF protection removed from Spring Security filter chain. Rank 9.</div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">DB Connection Issues — 2 findings (P2 High)</h3>
+    <div class="finding-card">
+      <div class="sev sev-high">P2 HIGH</div>
+      <div class="content">
+        <div class="title">DMI_CONSTANT_DB_PASSWORD — searchProducts connection</div>
+        <div class="detail"><code>SqlQueryBuilder.java:21</code> — <code>DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)</code> uses a constant hardcoded password field. Priority 2, rank 12.</div>
       </div>
     </div>
     <div class="finding-card">
       <div class="sev sev-high">P2 HIGH</div>
       <div class="content">
-        <div class="title">WEAK_MESSAGE_DIGEST_MD5 + WEAK_MESSAGE_DIGEST_SHA1</div>
-        <div class="detail">File: <code>CryptoUtils.java:10</code> — MD5 and SHA-1 are cryptographically broken; vulnerable to collision attacks.</div>
-      </div>
-    </div>
-    <div class="finding-card">
-      <div class="sev sev-high">P2 HIGH</div>
-      <div class="content">
-        <div class="title">PATH_TRAVERSAL_IN</div>
-        <div class="detail">File: <code>ReportController.java:14</code> — User-supplied filename used in file path without sanitization. Allows reading arbitrary files.</div>
-      </div>
-    </div>
-    <div class="finding-card">
-      <div class="sev sev-high">P2 HIGH</div>
-      <div class="content">
-        <div class="title">DMI_CONSTANT_DB_PASSWORD × 2</div>
-        <div class="detail">File: <code>SqlQueryBuilder.java:16</code> — Constant (empty) database password detected by static analysis.</div>
-      </div>
-    </div>
-    <div class="finding-card">
-      <div class="sev sev-medium">P2 MEDIUM</div>
-      <div class="content">
-        <div class="title">EI_EXPOSE_REP2</div>
-        <div class="detail">File: <code>ProductController.java:21</code> — Mutable object returned from getter exposes internal representation.</div>
+        <div class="title">DMI_CONSTANT_DB_PASSWORD — deleteByRawId connection</div>
+        <div class="detail"><code>SqlQueryBuilder.java:35</code> — <code>DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASS)</code> same constant password used for second connection site. Priority 2, rank 12.</div>
       </div>
     </div>
   </div>
@@ -539,24 +583,24 @@ secureops-ingress   &lt;none&gt;  *      <span class="url">k8s-secureops-fb48b35
   <div class="section-body">
     <div class="status-grid">
       <div class="stat-card yellow">
-        <div class="label">Line Coverage</div>
+        <div class="label">Instruction Coverage</div>
         <div class="value">38%</div>
-        <div class="sub">207 / 543 instructions covered</div>
+        <div class="sub">207 / 543 bytecode instructions</div>
       </div>
       <div class="stat-card yellow">
         <div class="label">Branch Coverage</div>
-        <div class="value">25%</div>
-        <div class="sub">6 / 24 branches covered</div>
+        <div class="value">37%</div>
+        <div class="sub">14 / 38 branches covered</div>
       </div>
       <div class="stat-card blue">
         <div class="label">Methods</div>
-        <div class="value">47</div>
-        <div class="sub">28 missed · 19 covered</div>
+        <div class="value">22 / 38</div>
+        <div class="sub">58% method coverage</div>
       </div>
       <div class="stat-card blue">
-        <div class="label">Classes</div>
-        <div class="value">12</div>
-        <div class="sub">7 missed · 5 covered</div>
+        <div class="label">Lines</div>
+        <div class="value">52 / 133</div>
+        <div class="sub">39% line coverage</div>
       </div>
       <div class="stat-card green">
         <div class="label">Unit Tests</div>
@@ -569,14 +613,25 @@ secureops-ingress   &lt;none&gt;  *      <span class="url">k8s-secureops-fb48b35
         <div class="sub">JUnit 5 · Mockito 5.8.0</div>
       </div>
     </div>
-    <div class="proof-box"><span class="prompt">$ mvn test jacoco:report</span>
-<span class="info">Tests run: 16, Failures: 0, Errors: 0, Skipped: 0</span>
-<span class="success">BUILD SUCCESS</span>
-Report: target/site/jacoco/index.html
+    <div class="proof-box"><span class="prompt">$ mvn clean test jacoco:report</span>
+<span class="info">Running com.example.app.CryptoUtilsTest</span>
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0  — <span class="success">PASSED</span>
+<span class="info">Running com.example.app.ProductServiceTest</span>
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0  — <span class="success">PASSED</span>
+<span class="info">Running com.example.app.UserServiceTest</span>
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0  — <span class="success">PASSED</span>
 
-CryptoUtilsTest:    <span class="success">5 tests PASSED</span>
-ProductServiceTest: <span class="success">6 tests PASSED</span>
-UserServiceTest:    <span class="success">5 tests PASSED</span></div>
+Tests run: <span class="success">16</span>, Failures: <span class="success">0</span>, Errors: <span class="success">0</span>, Skipped: <span class="success">0</span>
+
+<span class="info">JaCoCo Coverage Summary</span>
+Instructions : 207/543   <span class="warn">(38%)</span>
+Branches     : 14/38     <span class="warn">(37%)</span>
+Lines        : 52/133    <span class="warn">(39%)</span>
+Methods      : 22/38     <span class="success">(58%)</span>
+Complexity   : 22/40     <span class="success">(55%)</span>
+
+<span class="success">BUILD SUCCESS</span>
+Report: target/site/jacoco/index.html</div>
   </div>
 </section>
 
@@ -857,7 +912,7 @@ ENTRYPOINT [<span class="str">"java"</span>, <span class="str">"-jar"</span>, <s
 
 </div>
 <div class="footer">
-  SecureOps DevSecOps Platform &nbsp;|&nbsp; AWS Account 548039716453 &nbsp;|&nbsp; Generated 11 May 2026 &nbsp;|&nbsp; Author: Dilip
+  SecureOps DevSecOps Platform &nbsp;|&nbsp; AWS Account 548039716453 &nbsp;|&nbsp; Generated 15 May 2026 &nbsp;|&nbsp; Author: Dilip
 </div>
 </body>
 </html>

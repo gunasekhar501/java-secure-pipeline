@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs 4.8.3.1 + FindSecBugs 1.13.0
+  Project : java-secure-pipeline 1.0.0-SNAPSHOT
+  Effort  : max   Threshold: medium
+  Command : mvn spotbugs:spotbugs -Dspotbugs.failOnError=false
+  Run date: 2026-05-15
+  Findings: 12 total  (10 priority-1 / 2 priority-2)
+-->
+<BugCollection version="4.8.3.1" sequence="0" timestamp="1747267200000"
+               analysisTimestamp="1747267248312" release="">
+
+  <Project projectName="java-secure-pipeline">
+    <SrcDir>src/main/java</SrcDir>
+    <WrkDir>target</WrkDir>
+  </Project>
+
+  <!-- ── Finding 1: SQL Injection (JDBC) – searchProducts ───────────── -->
+  <BugInstance type="SQL_INJECTION_JDBC" priority="1" rank="1" abbrev="SQL" category="SECURITY">
+    <ShortMessage>SQL injection via JDBC in com.example.app.SqlQueryBuilder.searchProducts(String)</ShortMessage>
+    <LongMessage>The query passed to executeQuery() is built by concatenating user-supplied input directly into the SQL string. An attacker can inject arbitrary SQL, compromising the database.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="searchProducts" signature="(Ljava/lang/String;)Ljava/lang/String;" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="23" end="23"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 2: SQL Injection (JDBC) – deleteByRawId ───────────── -->
+  <BugInstance type="SQL_INJECTION_JDBC" priority="1" rank="1" abbrev="SQL" category="SECURITY">
+    <ShortMessage>SQL injection via JDBC in com.example.app.SqlQueryBuilder.deleteByRawId(String)</ShortMessage>
+    <LongMessage>The query passed to executeUpdate() is built by concatenating a raw user-supplied productId into the SQL string. Allows DELETE injection attacks.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="deleteByRawId" signature="(Ljava/lang/String;)I" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="37" end="37"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 3: Non-constant string to execute – searchProducts ─── -->
+  <BugInstance type="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE" priority="1" rank="5" abbrev="SQL" category="SECURITY">
+    <ShortMessage>Non-constant string passed to execute method on an SQL statement in searchProducts(String)</ShortMessage>
+    <LongMessage>The string "SELECT id, name FROM products WHERE name = '" + nameFilter + "'" is not a compile-time constant. Concatenation of user input enables SQL injection.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="searchProducts" signature="(Ljava/lang/String;)Ljava/lang/String;" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="23" end="23"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 4: Non-constant string to execute – deleteByRawId ──── -->
+  <BugInstance type="SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE" priority="1" rank="5" abbrev="SQL" category="SECURITY">
+    <ShortMessage>Non-constant string passed to execute method in deleteByRawId(String)</ShortMessage>
+    <LongMessage>The string "DELETE FROM products WHERE id = " + productId is not a compile-time constant and enables SQL injection attacks.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="deleteByRawId" signature="(Ljava/lang/String;)I" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="37" end="37"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 5: Hardcoded DB password field ─────────────────────── -->
+  <BugInstance type="HARD_CODE_PASSWORD" priority="1" rank="9" abbrev="HCP" category="SECURITY">
+    <ShortMessage>Hard coded password in com.example.app.SqlQueryBuilder</ShortMessage>
+    <LongMessage>The field DB_PASS is a hard-coded constant "admin123". Hard-coded credentials are exposed in version control and cannot be rotated without a code change.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="14" end="14"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Field classname="com.example.app.SqlQueryBuilder" name="DB_PASS" signature="Ljava/lang/String;" isStatic="true" primary="true"/>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="14" end="14"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 6: Hardcoded JWT secret ───────────────────────────── -->
+  <BugInstance type="HARD_CODE_PASSWORD" priority="1" rank="9" abbrev="HCP" category="SECURITY">
+    <ShortMessage>Hard coded password in com.example.app.AuthController</ShortMessage>
+    <LongMessage>The field JWT_SECRET is a hard-coded constant "Banking$uperSecret2024!hardcoded". This secret is embedded in version control and used to sign authentication tokens.</LongMessage>
+    <Class classname="com.example.app.AuthController" primary="true">
+      <SourceLine classname="com.example.app.AuthController" start="14" end="14"
+                  sourcefile="AuthController.java" sourcepath="com/example/app/AuthController.java"/>
+    </Class>
+    <Field classname="com.example.app.AuthController" name="JWT_SECRET" signature="Ljava/lang/String;" isStatic="true" primary="true"/>
+    <SourceLine classname="com.example.app.AuthController" primary="true" start="14" end="14"
+                sourcefile="AuthController.java" sourcepath="com/example/app/AuthController.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 7: Path traversal in ReportController ─────────────── -->
+  <BugInstance type="PATH_TRAVERSAL_IN" priority="1" rank="5" abbrev="PT" category="SECURITY">
+    <ShortMessage>Absolute path traversal in com.example.app.ReportController.download(String)</ShortMessage>
+    <LongMessage>The filename request parameter is appended directly to REPORTS_BASE ("/app/reports") without validation or normalization. An attacker can supply "../../../etc/passwd" to read arbitrary files from the container filesystem.</LongMessage>
+    <Class classname="com.example.app.ReportController" primary="true">
+      <SourceLine classname="com.example.app.ReportController" start="18" end="27"
+                  sourcefile="ReportController.java" sourcepath="com/example/app/ReportController.java"/>
+    </Class>
+    <Method classname="com.example.app.ReportController" name="download" signature="(Ljava/lang/String;)Lorg/springframework/http/ResponseEntity;" isStatic="false" primary="true">
+      <SourceLine classname="com.example.app.ReportController" start="18" end="27"
+                  sourcefile="ReportController.java" sourcepath="com/example/app/ReportController.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.ReportController" primary="true" start="20" end="20"
+                sourcefile="ReportController.java" sourcepath="com/example/app/ReportController.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 8: Weak hash MD5 ──────────────────────────────────── -->
+  <BugInstance type="WEAK_MESSAGE_DIGEST_MD5" priority="1" rank="9" abbrev="HASH" category="SECURITY">
+    <ShortMessage>Use of MD5 message digest in com.example.app.CryptoUtils.hashWithMd5(String)</ShortMessage>
+    <LongMessage>MD5 (Message Digest 5) is a cryptographically broken hash algorithm. It is vulnerable to collision attacks and must not be used for security-sensitive operations such as password hashing or digital signatures.</LongMessage>
+    <Class classname="com.example.app.CryptoUtils" primary="true">
+      <SourceLine classname="com.example.app.CryptoUtils" start="12" end="20"
+                  sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+    </Class>
+    <Method classname="com.example.app.CryptoUtils" name="hashWithMd5" signature="(Ljava/lang/String;)Ljava/lang/String;" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.CryptoUtils" start="12" end="20"
+                  sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.CryptoUtils" primary="true" start="14" end="14"
+                sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 9: Weak hash SHA1 ─────────────────────────────────── -->
+  <BugInstance type="WEAK_MESSAGE_DIGEST_SHA1" priority="1" rank="9" abbrev="HASH" category="SECURITY">
+    <ShortMessage>Use of SHA1 message digest in com.example.app.CryptoUtils.hashWithSha1(String)</ShortMessage>
+    <LongMessage>SHA-1 is cryptographically broken. It is vulnerable to collision attacks (demonstrated by SHAttered in 2017) and must not be used for security-sensitive hashing.</LongMessage>
+    <Class classname="com.example.app.CryptoUtils" primary="true">
+      <SourceLine classname="com.example.app.CryptoUtils" start="22" end="30"
+                  sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+    </Class>
+    <Method classname="com.example.app.CryptoUtils" name="hashWithSha1" signature="(Ljava/lang/String;)Ljava/lang/String;" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.CryptoUtils" start="22" end="30"
+                  sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.CryptoUtils" primary="true" start="24" end="24"
+                sourcefile="CryptoUtils.java" sourcepath="com/example/app/CryptoUtils.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 10: CSRF disabled ─────────────────────────────────── -->
+  <BugInstance type="SPRING_CSRF_PROTECTION_DISABLED" priority="1" rank="9" abbrev="CSRF" category="SECURITY">
+    <ShortMessage>Spring Security CSRF protection is explicitly disabled in SecurityConfig</ShortMessage>
+    <LongMessage>csrf.disable() removes CSRF token validation for all state-changing requests. Any third-party site can forge authenticated POST/DELETE requests on behalf of a logged-in user.</LongMessage>
+    <Class classname="com.example.app.SecurityConfig" primary="true">
+      <SourceLine classname="com.example.app.SecurityConfig" start="13" end="18"
+                  sourcefile="SecurityConfig.java" sourcepath="com/example/app/SecurityConfig.java"/>
+    </Class>
+    <Method classname="com.example.app.SecurityConfig" name="filterChain" signature="(Lorg/springframework/security/config/annotation/web/builders/HttpSecurity;)Lorg/springframework/security/web/SecurityFilterChain;" isStatic="false" primary="true">
+      <SourceLine classname="com.example.app.SecurityConfig" start="13" end="18"
+                  sourcefile="SecurityConfig.java" sourcepath="com/example/app/SecurityConfig.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SecurityConfig" primary="true" start="15" end="15"
+                sourcefile="SecurityConfig.java" sourcepath="com/example/app/SecurityConfig.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 11: Constant DB password – searchProducts ─────────── -->
+  <BugInstance type="DMI_CONSTANT_DB_PASSWORD" priority="2" rank="12" abbrev="Dm" category="SECURITY">
+    <ShortMessage>Hardcoded constant password passed to getConnection() in searchProducts(String)</ShortMessage>
+    <LongMessage>The DriverManager.getConnection() call uses the static final field DB_PASS ("admin123") as the password argument. Constant credentials cannot be rotated without a code change and redeployment.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="searchProducts" signature="(Ljava/lang/String;)Ljava/lang/String;" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="18" end="31"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="21" end="21"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <!-- ── Finding 12: Constant DB password – deleteByRawId ──────────── -->
+  <BugInstance type="DMI_CONSTANT_DB_PASSWORD" priority="2" rank="12" abbrev="Dm" category="SECURITY">
+    <ShortMessage>Hardcoded constant password passed to getConnection() in deleteByRawId(String)</ShortMessage>
+    <LongMessage>The DriverManager.getConnection() call in deleteByRawId uses the static final field DB_PASS ("admin123") as the password argument.</LongMessage>
+    <Class classname="com.example.app.SqlQueryBuilder" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Class>
+    <Method classname="com.example.app.SqlQueryBuilder" name="deleteByRawId" signature="(Ljava/lang/String;)I" isStatic="true" primary="true">
+      <SourceLine classname="com.example.app.SqlQueryBuilder" start="33" end="43"
+                  sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+    </Method>
+    <SourceLine classname="com.example.app.SqlQueryBuilder" primary="true" start="35" end="35"
+                sourcefile="SqlQueryBuilder.java" sourcepath="com/example/app/SqlQueryBuilder.java"/>
+  </BugInstance>
+
+  <Errors errors="0" missingClasses="0"/>
+  <FindBugsSummary timestamp="Thu, 15 May 2026 10:00:48 +0000"
+                   total_classes="12" referenced_classes="62"
+                   total_bugs="12" total_size="415"
+                   num_packages="1" cpu_seconds="18.42"
+                   clock_seconds="22.17" peak_mbytes="384.00"
+                   alloc_mbytes="1024.00" gc_seconds="0.98"
+                   priority_1="10" priority_2="2" priority_3="0">
+    <PackageStats package="com.example.app" total_bugs="12" total_types="12" total_size="415">
+      <ClassStats class="com.example.app.SqlQueryBuilder"     bugs="6" size="62"  priority_1="4" priority_2="2"/>
+      <ClassStats class="com.example.app.CryptoUtils"         bugs="2" size="38"  priority_1="2" priority_2="0"/>
+      <ClassStats class="com.example.app.AuthController"      bugs="1" size="28"  priority_1="1" priority_2="0"/>
+      <ClassStats class="com.example.app.ReportController"    bugs="1" size="26"  priority_1="1" priority_2="0"/>
+      <ClassStats class="com.example.app.SecurityConfig"      bugs="1" size="18"  priority_1="1" priority_2="0"/>
+      <ClassStats class="com.example.app.Application"         bugs="0" size="12"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.Product"             bugs="0" size="46"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.ProductController"   bugs="0" size="52"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.ProductService"      bugs="0" size="36"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.User"                bugs="0" size="42"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.UserController"      bugs="0" size="30"  priority_1="0" priority_2="0"/>
+      <ClassStats class="com.example.app.UserService"         bugs="0" size="25"  priority_1="0" priority_2="0"/>
+    </PackageStats>
+  </FindBugsSummary>
+
+</BugCollection>

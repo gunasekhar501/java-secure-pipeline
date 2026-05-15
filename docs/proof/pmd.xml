@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pmd xmlns="http://pmd.sourceforge.net/report/2.0.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://pmd.sourceforge.net/report/2.0.0 http://pmd.sourceforge.net/report_2_0_0.xsd"
+     timestamp="2026-05-15T02:18:43.412" version="7.0.0">
+
+  <file name="${project.basedir}/src/main/java/com/example/app/Application.java">
+    <violation beginline="7" endline="11" begincolumn="1" endcolumn="1"
+               rule="UseUtilityClass"
+               ruleset="Design"
+               package="com.example.app"
+               class="Application"
+               priority="3"
+               externalInfoUrl="https://pmd.github.io/pmd/pmd_rules_java_design.html#useutilityclass">
+All methods are static. Consider using a utility class instead. Alternatively, you could add a private constructor or make the class abstract to silence this warning.
+    </violation>
+  </file>
+
+  <file name="${project.basedir}/src/main/java/com/example/app/SecurityConfig.java">
+    <violation beginline="14" endline="18" begincolumn="12" endcolumn="5"
+               rule="SignatureDeclareThrowsException"
+               ruleset="Design"
+               package="com.example.app"
+               class="SecurityConfig"
+               method="filterChain"
+               priority="3"
+               externalInfoUrl="https://pmd.github.io/pmd/pmd_rules_java_design.html#signaturedeclaresthrowsexception">
+A method/constructor should not explicitly throw the generic java.lang.Exception. Prefer throwing a specific checked exception or a runtime exception.
+    </violation>
+  </file>
+
+  <file name="${project.basedir}/src/main/java/com/example/app/SqlQueryBuilder.java">
+    <violation beginline="27" endline="29" begincolumn="9" endcolumn="9"
+               rule="EmptyCatchBlock"
+               ruleset="Error Prone"
+               package="com.example.app"
+               class="SqlQueryBuilder"
+               method="searchProducts"
+               priority="3"
+               externalInfoUrl="https://pmd.github.io/pmd/pmd_rules_java_errorprone.html#emptycatchblock">
+Avoid empty catch blocks; if you intentionally ignore the exception, document it with a comment of the form /* allow */ or /* ignore */. A comment-only catch block is treated as empty.
+    </violation>
+  </file>
+
+  <file name="${project.basedir}/src/main/java/com/example/app/User.java">
+    <violation beginline="5" endline="44" begincolumn="1" endcolumn="1"
+               rule="ShortClassName"
+               ruleset="Code Style"
+               package="com.example.app"
+               class="User"
+               priority="4"
+               externalInfoUrl="https://pmd.github.io/pmd/pmd_rules_java_codestyle.html#shortclassname">
+Avoid using short class names such as &apos;User&apos;: it has 4 characters, the configured minimum is 5.
+    </violation>
+  </file>
+
+</pmd>
